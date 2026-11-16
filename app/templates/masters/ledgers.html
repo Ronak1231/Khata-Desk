@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Ledgers - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="fa-solid fa-list-ol me-2 text-primary"></i>Chart of Accounts & Ledgers</h4>
+        <p class="text-muted small mb-0">All ledgers and accounting groups</p>
+    </div>
+</div>
+
+<div class="card-custom">
+    <div class="table-responsive">
+        <table class="table tally-table align-middle">
+            <thead>
+                <tr>
+                    <th>Ledger Name</th>
+                    <th>Parent Group</th>
+                    <th>Nature</th>
+                    <th>GSTIN</th>
+                    <th class="text-end">Opening Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in ledgers %}
+                <tr>
+                    <td class="fw-bold text-dark">{{ l.name }}</td>
+                    <td>{{ l.group.name if l.group else '-' }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ l.group.nature if l.group else '-' }}</span></td>
+                    <td><code>{{ l.gstin or '-' }}</code></td>
+                    <td class="amount-col">{{ l.opening_balance | format_currency }} {{ l.opening_type }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">No ledgers available.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

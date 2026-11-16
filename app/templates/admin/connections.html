@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Database Connections - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h4 class="fw-bold mb-1"><i class="fa-solid fa-database me-2 text-primary"></i>Database Connections</h4>
+    <p class="text-muted mb-0">Local SQLite is private to this PC. Add a PostgreSQL source when you need authorized PCs to share the same company data.</p>
+</div>
+
+<div class="alert alert-info">
+    <strong>Current source:</strong>
+    {% if using_shared_source %}Shared PostgreSQL{% else %}Local SQLite on this PC{% endif %}.
+    Switching sources takes effect after closing and reopening Khata Desk. Sources are not merged or copied automatically.
+</div>
+
+<div class="card-custom p-4">
+    <h5 class="fw-bold">Add a shared PostgreSQL database</h5>
+    <p class="text-muted">Use a PostgreSQL connection URL from Neon or a PostgreSQL server reachable from this PC. The URL is tested before it is saved, and its password is encrypted in the local app settings.</p>
+    <form method="POST" action="{{ url_for('connections.create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label" for="connection-name">Display name</label>
+                <input class="form-control" id="connection-name" name="name" maxlength="80" required placeholder="Company PostgreSQL">
+            </div>
+            <div class="col-md-8">
+                <label class="form-label" for="database-url">PostgreSQL connection URL</label>
+                <input class="form-control font-monospace" id="database-url" name="database_url" type="password" autocomplete="new-password" required placeholder="postgresql://user:password@host/database?sslmode=require">
+            </div>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit"><i class="fa-solid fa-plug me-1"></i> Test and save</button>
+    </form>
+</div>
+
+<div class="card-custom p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Saved sources</h5>
+        <form method="POST" action="{{ url_for('connections.select_local') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-secondary btn-sm" type="submit">Use local SQLite</button>
+        </form>
+    </div>
+    {% if connections %}
+    <div class="table-responsive">
+        <table class="table tally-table align-middle">
+            <thead><tr><th>Name</th><th>Host</th><th>Database</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for connection in connections %}
+                <tr>
+                    <td>{{ connection.name }}</td>
+                    <td>{{ connection.host }}</td>
+                    <td>{{ connection.database }}</td>
+                    <td>{{ 'Selected after restart' if connection.is_active else 'Saved' }}</td>
+                    <td class="text-end">
+                        {% if not connection.is_active %}
+                        <form class="d-inline" method="POST" action="{{ url_for('connections.select', connection_id=connection.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-primary" type="submit">Use after restart</button>
+                        </form>
+                        {% endif %}
+                        <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#edit-{{ connection.id }}">Edit</button>
+                        <form class="d-inline" method="POST" action="{{ url_for('connections.delete', connection_id=connection.id) }}" onsubmit="return confirm('Delete this saved connection?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr class="collapse" id="edit-{{ connection.id }}">
+                    <td colspan="5">
+                        <form class="row g-2" method="POST" action="{{ url_for('connections.update', connection_id=connection.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="col-md-4"><input class="form-control form-control-sm" name="name" maxlength="80" value="{{ connection.name }}" required aria-label="Connection name"></div>
+                            <div class="col-md-6"><input class="form-control form-control-sm font-monospace" type="password" name="database_url" autocomplete="new-password" placeholder="Leave blank to keep the current URL" aria-label="New PostgreSQL connection URL"></div>
+                            <div class="col-md-2"><button class="btn btn-sm btn-primary" type="submit">Save changes</button></div>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No shared sources are configured. This PC continues to use its local SQLite database.</p>
+    {% endif %}
+</div>
+
+<div class="card-custom p-4">
+    <h5 class="fw-bold">Setup steps</h5>
+    <ol class="mb-0">
+        <li>Create a PostgreSQL database with your provider and copy its private connection URL.</li>
+        <li>Ensure the database allows connections from this PC and requires SSL when the provider recommends it. Keep the URL secret.</li>
+        <li>Enter a name and URL above. Khata Desk tests the connection and saves it to this Windows user profile.</li>
+        <li>Select <strong>Use after restart</strong>, then close and reopen the app. Every PC that should share the books must configure the same database URL and use the same license.</li>
+        <li>Each source has its own company data. Switching sources does not migrate or merge existing local books; make a backup before changing sources.</li>
+    </ol>
+</div>
+{% endblock %}

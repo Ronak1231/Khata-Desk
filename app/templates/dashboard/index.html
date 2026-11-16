@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Khata Desk{% endblock %}
+
+{% block content %}
+{% if not company %}
+<div class="card-custom p-5 text-center">
+    <h4 class="mb-2">No company yet</h4>
+    <p class="text-muted mb-0">Create or select a company in Settings to see your dashboard.</p>
+</div>
+{% else %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div class="kd-page-head">
+        <h4>Business overview</h4>
+        <p class="small mb-0">{{ company.name }} &middot; {{ from_date.strftime('%d %b %Y') }} &rarr; {{ to_date.strftime('%d %b %Y') }}</p>
+    </div>
+    <a href="{{ url_for('vouchers.create_sales') }}" class="btn btn-tally btn-lg" data-magnet>
+        <i class="fa-solid fa-plus me-2"></i>New sales invoice
+    </a>
+</div>
+
+{% include "partials/report_period_filter.html" %}
+
+<!-- KPI tiles -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a class="card-custom kd-kpi dashboard-metric mb-0" href="{{ url_for('vouchers.index', from_date=from_date.isoformat(), to_date=to_date.isoformat(), financial_year=selected_financial_year) }}">
+            <div class="kd-kpi-top"><span class="kd-kpi-label">Sales revenue</span><span class="kd-kpi-ico"><i class="fa-solid fa-indian-rupee-sign"></i></span></div>
+            <div class="kd-kpi-value" data-countup="{{ total_revenue }}">{{ total_revenue | format_currency }}</div>
+            <div class="kd-kpi-foot">Open all vouchers</div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a class="card-custom kd-kpi dashboard-metric mb-0" href="{{ url_for('vouchers.index', type='Sales', from_date=from_date.isoformat(), to_date=to_date.isoformat(), financial_year=selected_financial_year) }}">
+            <div class="kd-kpi-top"><span class="kd-kpi-label">Invoices raised</span><span class="kd-kpi-ico pos"><i class="fa-solid fa-file-invoice"></i></span></div>
+            <div class="kd-kpi-value"><span data-countup="{{ total_sales_vouchers }}">{{ total_sales_vouchers }}</span><small>bills</small></div>
+            <div class="kd-kpi-foot">View sales invoices</div>
+        </a>
+    </div>
+
+    {% if current_user.is_admin %}
+    <div class="col-sm-6 col-xl-3">
+        <a class="card-custom kd-kpi dashboard-metric mb-0" href="{{ url_for('reports.stock_summary', financial_year=selected_financial_year, from_date=from_date.isoformat(), to_date=to_date.isoformat()) }}">
+            <div class="kd-kpi-top"><span class="kd-kpi-label">Stock in hand</span><span class="kd-kpi-ico warn"><i class="fa-solid fa-boxes-stacked"></i></span></div>
+            <div class="kd-kpi-value" data-countup="{{ stock_summary.total_value }}">{{ stock_summary.total_value | format_currency }}</div>
+            <div class="kd-kpi-foot">Open stock summary</div>
+        </a>
+    </div>
+    {% endif %}
+
+    <div class="col-sm-6 col-xl-3">
+        <a class="card-custom kd-kpi dashboard-metric mb-0" href="{{ url_for('masters.customers') }}">
+            <div class="kd-kpi-top"><span class="kd-kpi-label">Active customers</span><span class="kd-kpi-ico info"><i class="fa-solid fa-users"></i></span></div>
+            <div class="kd-kpi-value"><span data-countup="{{ customers_count }}">{{ customers_count }}</span><small>parties</small></div>
+            <div class="kd-kpi-foot">Manage parties</div>
+        </a>
+    </div>
+</div>
+
+<!-- Sales trend -->
+<div class="card-custom p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+            <h5 class="mb-1">Sales trend</h5>
+            <div class="small text-muted">Monthly posted sales before GST. Select a bar to open the matching invoices.</div>
+        </div>
+        <span class="badge text-bg-primary">{{ chart_months|length }} months</span>
+    </div>
+    {% if chart_months %}
+    <div class="kd-chart" role="img" aria-label="Monthly sales chart">
+        <div class="kd-chart-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="kd-chart-cols">
+            {% for bucket in chart_months %}
+            {% set height = (bucket.amount / max_sales_month * 100) if max_sales_month else 0 %}
+            <a class="kd-col" href="{{ url_for('vouchers.index', type='Sales', financial_year=selected_financial_year, from_date=bucket.from_date, to_date=bucket.to_date) }}" title="{{ bucket.label }}: {{ bucket.amount|format_currency }}">
+                <span class="kd-col-track" style="--h: {{ [height, 3]|max }}%">
+                    <span class="kd-col-val">{{ bucket.amount|format_currency }}</span>
+                    <span class="kd-col-bar" style="height: {{ [height, 3]|max }}%"></span>
+                </span>
+                <span class="kd-col-label">{{ bucket.label }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="text-muted text-center py-5">No sales data in this period.</div>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <!-- Recent vouchers -->
+    <div class="col-xxl-8">
+        <div class="card-custom">
+            <div class="card-header-custom d-flex justify-content-between align-items-center">
+                <span>Recent vouchers &amp; invoices</span>
+                <a href="{{ url_for('vouchers.index', from_date=from_date.isoformat(), to_date=to_date.isoformat(), financial_year=selected_financial_year) }}" class="btn btn-sm btn-outline-secondary">View all</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table tally-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Invoice no.</th>
+                            <th>Date</th>
+                            <th>Party</th>
+                            {% if current_user.is_admin %}<th>Created by</th>{% endif %}
+                            <th>Type</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in recent_vouchers %}
+                        <tr>
+                            <td class="fw-bold text-primary">{{ v.voucher_number }}</td>
+                            <td class="text-nowrap">{{ v.date.strftime('%d %b %Y') }}</td>
+                            <td>{{ v.party_ledger.name if v.party_ledger else 'Cash' }}</td>
+                            {% if current_user.is_admin %}<td>{{ v.creator.full_name if v.creator else '—' }}</td>{% endif %}
+                            <td><span class="badge bg-success-subtle text-success">{{ v.voucher_type }}</span></td>
+                            <td class="amount-col text-end">{{ v.total_amount | format_currency }}</td>
+                            <td class="text-center text-nowrap">
+                                <a href="{{ url_for('vouchers.detail', voucher_id=v.id) }}" class="btn btn-sm btn-light me-1" title="View"><i class="fa-solid fa-eye"></i></a>
+                                <a href="{{ url_for('vouchers.download_pdf', voucher_id=v.id) }}" class="btn btn-sm btn-danger" title="Download PDF"><i class="fa-solid fa-file-pdf"></i></a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="{{ 7 if current_user.is_admin else 6 }}" class="text-center py-5 text-muted">No vouchers recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick actions + P&L -->
+    <div class="col-xxl-4">
+        <div class="card-custom p-4">
+            <h6 class="mb-3">Quick actions</h6>
+            <a href="{{ url_for('vouchers.create_sales') }}" class="kd-action"><span class="ico"><i class="fa-solid fa-file-circle-plus"></i></span>Create sales invoice<i class="fa-solid fa-arrow-right arrow"></i></a>
+            <a href="{{ url_for('masters.create_customer') }}" class="kd-action"><span class="ico"><i class="fa-solid fa-user-plus"></i></span>Add new customer<i class="fa-solid fa-arrow-right arrow"></i></a>
+            <a href="{{ url_for('masters.create_item') }}" class="kd-action"><span class="ico"><i class="fa-solid fa-box-open"></i></span>Add new product<i class="fa-solid fa-arrow-right arrow"></i></a>
+        </div>
+
+        {% if current_user.is_admin %}
+        <div class="card-custom p-4">
+            <h6 class="mb-2">Profit &amp; loss</h6>
+            <div class="kd-pnl-row"><span class="text-muted">Sales income</span><span class="num text-success">{{ pnl.total_income | format_currency }}</span></div>
+            <div class="kd-pnl-row"><span class="text-muted">Expenses</span><span class="num text-danger">{{ pnl.total_expense | format_currency }}</span></div>
+            <div class="kd-pnl-total">
+                <span class="fw-semibold">Net profit</span>
+                <a class="num text-decoration-none" style="color:var(--kd-text)" href="{{ url_for('reports.profit_and_loss', financial_year=selected_financial_year, from_date=from_date.isoformat(), to_date=to_date.isoformat()) }}">{{ pnl.net_profit | format_currency }}</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

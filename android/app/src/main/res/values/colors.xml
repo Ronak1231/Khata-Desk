@@ -1,0 +1,11 @@
+<resources>
+    <color name="brand_primary">#0284c7</color>
+    <color name="brand_primary_variant">#0369a1</color>
+    <color name="brand_ribbon">#1e293b</color>
+    <color name="brand_background_dark">#0a0e16</color>
+    <color name="brand_surface_dark">#111724</color>
+    <color name="brand_text_white">#eef2f8</color>
+    <color name="brand_text_muted">#94a3b8</color>
+    <color name="white">#ffffff</color>
+    <color name="black">#000000</color>
+</resources>

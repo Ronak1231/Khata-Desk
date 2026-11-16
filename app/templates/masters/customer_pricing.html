@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Custom Pricing for {{ customer.name }} - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 fade-in-up">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="fa-solid fa-tags me-2 text-primary"></i>Custom Pricing</h4>
+        <p class="text-muted small mb-0">Set special rates for {{ customer.name }}</p>
+    </div>
+    <a href="{{ url_for('masters.customers') }}" class="btn btn-outline-secondary">
+        <i class="fa-solid fa-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<div class="card-custom fade-in-up delay-1 p-4">
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <div class="table-responsive">
+            <table class="table tally-table align-middle">
+                <thead>
+                    <tr>
+                        <th style="width: 50%;">Product Name</th>
+                        <th style="width: 25%;">Standard Selling Rate (₹)</th>
+                        <th style="width: 25%;">Custom Rate for Customer (₹)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr class="row-animation">
+                        <td>
+                            <input type="hidden" name="item_id[]" value="{{ item.id }}">
+                            <span class="fw-bold">{{ item.name }}</span>
+                            <br><small class="text-muted">SKU: {{ item.sku or 'N/A' }} | HSN: {{ item.hsn_sac or 'N/A' }}</small>
+                        </td>
+                        <td class="font-mono">{{ item.selling_rate }}</td>
+                        <td>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.01" class="form-control font-mono" name="custom_rate[]" 
+                                       value="{{ custom_prices.get(item.id, '') }}" placeholder="Leave blank for std rate">
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center py-4 text-muted">No products available. Add products first.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4 text-end">
+            <button type="submit" class="btn btn-tally px-4"><i class="fa-solid fa-save me-1"></i> Save Custom Pricing</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

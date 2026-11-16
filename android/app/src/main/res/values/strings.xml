@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Khata Desk</string>
+    <string name="default_server_url">https://khata-desk-app.onrender.com</string>
+    <string name="network_error_title">Connection Unavailable</string>
+    <string name="network_error_msg">Could not connect to Khata Desk. The cloud server may be starting up or your internet may be interrupted.</string>
+    <string name="btn_retry">Retry Connection</string>
+    <string name="btn_change_server">Change Server URL</string>
+    <string name="server_dialog_title">Server Configuration</string>
+    <string name="server_dialog_msg">Enter the web address of your hosted Khata Desk instance (e.g. Render cloud URL or local Wi-Fi IP address):</string>
+    <string name="btn_save">Save &amp; Connect</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="downloading_invoice">Downloading tax invoice…</string>
+    <string name="download_complete">Invoice downloaded to Downloads folder</string>
+    <string name="press_again_to_exit">Press back again to exit</string>
+
+    <!-- License Activation Screen -->
+    <string name="license_subtitle">Professional Accounting &amp; Inventory ERP\nActivate your license to get started</string>
+    <string name="license_key_label">License Key</string>
+    <string name="license_key_hint">XXXX-XXXX-XXXX-XXXX</string>
+    <string name="btn_activate">Activate License</string>
+    <string name="license_helper_text">Your license key was provided when you purchased Khata Desk. License keys are case-sensitive; enter or paste it exactly as provided.\nOnce activated, this device will work without re-entering the key.\n\nNeed help? Contact support at support@khatadesk.com</string>
+    <string name="license_activated_msg">License activated successfully! Welcome to Khata Desk.</string>
+    <string name="license_connecting">Connecting to the license service. Free hosting can take up to a minute to wake; please keep the app open.</string>
+</resources>

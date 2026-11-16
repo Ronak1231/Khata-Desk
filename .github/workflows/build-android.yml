@@ -1,0 +1,73 @@
+name: Build Android App (APK & AAB)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch: # Allows manual trigger from GitHub Actions tab anytime
+
+jobs:
+  build:
+    name: Build Android APK and Google Play Bundle (AAB)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Generate Free Upload Keystore for Google Play
+        run: |
+          keytool -genkeypair -v \
+            -keystore android/app/release.keystore \
+            -alias khatadesk \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "KhataDesk123" \
+            -keypass "KhataDesk123" \
+            -dname "CN=Khata Desk, OU=Mobile, O=Khata Desk, L=City, S=State, C=IN"
+
+      - name: Build Debug APK & Release AAB
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease \
+            -PRELEASE_STORE_FILE=release.keystore \
+            -PRELEASE_STORE_PASSWORD=KhataDesk123 \
+            -PRELEASE_KEY_ALIAS=khatadesk \
+            -PRELEASE_KEY_PASSWORD=KhataDesk123 \
+            --stacktrace
+
+      - name: Rename Output Files
+        run: |
+          mkdir -p build_output
+          cp android/app/build/outputs/apk/debug/app-debug.apk build_output/KhataDesk-v1.0.0-debug.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab build_output/KhataDesk-v1.0.0-release.aab
+
+      - name: Upload Debug APK (For Mobile Testing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KhataDesk-Debug-APK
+          path: build_output/KhataDesk-v1.0.0-debug.apk
+          retention-days: 30
+
+      - name: Upload Release AAB (For Google Play Store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KhataDesk-GooglePlay-AAB
+          path: build_output/KhataDesk-v1.0.0-release.aab
+          retention-days: 30

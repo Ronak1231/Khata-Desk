@@ -1,0 +1,24 @@
+{% if custom_fields %}
+<div class="border-top pt-3 mt-3">
+    <h6 class="fw-bold">Custom fields</h6>
+    <div class="row g-3">
+        {% for field in custom_fields %}
+        <div class="col-md-6">
+            <label class="form-label" for="custom-field-{{ field.id }}">{{ field.label }}</label>
+            {% if field.field_type == 'dropdown' %}
+            <select class="form-select" name="custom_field_{{ field.id }}" id="custom-field-{{ field.id }}">
+                <option value="">-- Select --</option>
+                {% for option in field.options %}<option value="{{ option }}" {{ 'selected' if (custom_values|default({})).get(field.id) == option }}>{{ option }}</option>{% endfor %}
+            </select>
+            {% elif field.field_type == 'number' %}
+            <input class="form-control" type="number" step="any" name="custom_field_{{ field.id }}" id="custom-field-{{ field.id }}" value="{{ (custom_values|default({})).get(field.id, '') }}">
+            {% elif field.field_type == 'date' %}
+            <input class="form-control" type="date" name="custom_field_{{ field.id }}" id="custom-field-{{ field.id }}" value="{{ (custom_values|default({})).get(field.id, '') }}">
+            {% else %}
+            <input class="form-control" type="text" maxlength="500" name="custom_field_{{ field.id }}" id="custom-field-{{ field.id }}" value="{{ (custom_values|default({})).get(field.id, '') }}">
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

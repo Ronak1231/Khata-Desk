@@ -1,0 +1,27 @@
+<section class="kd-auth-hero">
+    <a class="kd-auth-brand" href="#"><img src="{{ url_for('app_icon') }}" alt=""><span>Khata Desk</span></a>
+    <div>
+        <h1 class="kd-auth-headline" data-split>Books that <em>balance</em> themselves.</h1>
+        <p class="kd-auth-sub" data-fade>Double-entry accounting, GST-ready invoices and live stock &mdash; built for the speed of a keyboard and the clarity of a good ledger.</p>
+    </div>
+    <div class="kd-auth-stats" data-fade>
+        <div><strong>GST</strong>CGST · SGST · IGST</div>
+        <div><strong>&#8377; 1,00,000</strong>Indian digit grouping</div>
+        <div><strong>PDF</strong>Tax invoices</div>
+    </div>
+</section>
+<script>
+(function () {
+    function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
+    ready(function () {
+        if (document.body.getAttribute('data-animations') === 'off' || !window.gsap || !window.KD) return;
+        var h = document.querySelector('[data-split]');
+        if (h) {
+            var em = h.querySelector('em'), emText = em ? em.textContent : '';
+            var chars = KD.splitText(h);
+            gsap.from(chars, { yPercent: 110, rotate: 5, duration: 1, stagger: .02, ease: 'expo.out', delay: .15 });
+        }
+        gsap.from('[data-fade]', { y: 18, opacity: 0, duration: .9, stagger: .12, delay: .7, ease: 'power3.out' });
+    });
+})();
+</script>

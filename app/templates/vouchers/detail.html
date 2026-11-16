@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Voucher {{ voucher.voucher_number }} - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="fa-solid fa-file-invoice me-2 text-primary"></i>Invoice #{{ voucher.voucher_number }}</h4>
+        <p class="text-muted small mb-0">{{ voucher.date.strftime('%d %B %Y') }} | Status: <span class="badge {{ 'bg-success' if voucher.status == 'Posted' else 'bg-secondary' }}">{{ voucher.status }}</span></p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('vouchers.index') }}" class="btn btn-light border"><i class="fa-solid fa-arrow-left me-1"></i> Back</a>
+        {% if current_user.is_admin and voucher.voucher_type == 'Sales' and voucher.status == 'Posted' %}
+        <a href="{{ url_for('vouchers.edit_sales', voucher_id=voucher.id) }}" class="btn btn-outline-primary"><i class="fa-solid fa-pen-to-square me-1"></i> Edit Invoice</a>
+        <form method="POST" action="{{ url_for('vouchers.cancel_sales', voucher_id=voucher.id) }}" onsubmit="return confirm('Cancel this invoice? Its record will remain for audit and accounting history.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger"><i class="fa-solid fa-ban me-1"></i> Cancel Invoice</button>
+        </form>
+        {% endif %}
+        {% if voucher.status == 'Posted' %}
+        <a href="{{ url_for('vouchers.download_pdf', voucher_id=voucher.id) }}" class="btn btn-danger"><i class="fa-solid fa-file-pdf me-1"></i> Download Tax Invoice PDF</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card-custom p-4 mb-4">
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 border-end">
+            <h6 class="text-muted text-uppercase small fw-bold mb-2">Billed To (Customer):</h6>
+            <h5 class="fw-bold text-dark mb-1">{{ voucher.party_ledger.name if voucher.party_ledger else 'Cash Customer' }}</h5>
+            {% if voucher.party_ledger and voucher.party_ledger.customer_profile %}
+            <p class="text-muted small mb-1">{{ voucher.party_ledger.customer_profile.address or '' }}</p>
+            <p class="text-muted small mb-0">GSTIN: <b>{{ voucher.party_ledger.customer_profile.gstin or 'N/A' }}</b></p>
+            {% for label, value in customer_custom_values %}
+            <p class="small mb-0"><span class="text-muted">{{ label }}:</span> {{ value }}</p>
+            {% endfor %}
+            {% endif %}
+        </div>
+
+        <div class="col-md-6">
+            <h6 class="text-muted text-uppercase small fw-bold mb-2">Invoice Meta:</h6>
+            <p class="mb-1">Voucher Type: <b>{{ voucher.voucher_type }}</b></p>
+            <p class="mb-1">Reference / Delivery Note: <b>{{ voucher.reference_no or 'N/A' }}</b></p>
+            {% if voucher.unique_invoice_id %}
+            <p class="mb-0 text-primary">Unique Bill ID: <code>{{ voucher.unique_invoice_id }}</code></p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if voucher_custom_values %}
+    <div class="border rounded p-3 mb-4">
+        <h6 class="text-muted text-uppercase small fw-bold mb-2">Custom invoice fields</h6>
+        <div class="row g-2">
+            {% for label, value in voucher_custom_values %}
+            <div class="col-md-4"><span class="text-muted">{{ label }}:</span> <strong>{{ value }}</strong></div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% if custom_input_fields %}
+    <div class="border rounded p-3 mb-4">
+        <h6 class="text-muted text-uppercase small fw-bold mb-2">Custom invoice fields</h6>
+        <form method="POST" action="{{ url_for('masters.update_record_custom_fields', entity_type='voucher', record_id=voucher.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% set custom_values = custom_input_values %}
+            {% include "partials/custom_fields.html" %}
+            <button class="btn btn-sm btn-outline-primary mt-3" type="submit">Save custom fields</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="table-responsive mb-4">
+        <table class="table tally-table">
+            <thead>
+                <tr>
+                    <th>Item Description</th>
+                    <th>HSN/SAC</th>
+                    <th class="text-end">Quantity</th>
+                    <th class="text-end">Rate (₹)</th>
+                    <th class="text-end">Taxable Amount</th>
+                    <th class="text-end">CGST</th>
+                    <th class="text-end">SGST</th>
+                    <th class="text-end">Line Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in voucher.lines %}
+                {% if line.item_id %}
+                <tr>
+                    <td class="fw-bold">{{ line.item.name }}</td>
+                    <td><code>{{ line.hsn_sac or '-' }}</code></td>
+                    <td class="text-end">{{ line.quantity }} {{ line.unit.symbol if line.unit else '' }}</td>
+                    <td class="amount-col">{{ line.rate | format_currency }}</td>
+                    <td class="amount-col">{{ line.amount | format_currency }}</td>
+                    <td class="amount-col text-muted">{{ line.cgst_amount | format_currency }}</td>
+                    <td class="amount-col text-muted">{{ line.sgst_amount | format_currency }}</td>
+                    <td class="amount-col text-dark">{{ (line.amount + line.cgst_amount + line.sgst_amount + line.igst_amount) | format_currency }}</td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Totals Summary -->
+    <div class="row justify-content-end">
+        <div class="col-md-5">
+            <div class="bg-light p-3 rounded border">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Subtotal Taxable:</span>
+                    <span class="fw-bold">{{ voucher.subtotal | format_currency }}</span>
+                </div>
+                {% if voucher.cgst_amount > 0 %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Output CGST:</span>
+                    <span>{{ voucher.cgst_amount | format_currency }}</span>
+                </div>
+                {% endif %}
+                {% if voucher.sgst_amount > 0 %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Output SGST:</span>
+                    <span>{{ voucher.sgst_amount | format_currency }}</span>
+                </div>
+                {% endif %}
+                {% if voucher.round_off != 0 %}
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Round Off:</span>
+                    <span>{{ voucher.round_off | format_currency }}</span>
+                </div>
+                {% endif %}
+                <hr>
+                <div class="d-flex justify-content-between font-medium fs-5">
+                    <span>Total Amount:</span>
+                    <span class="fw-bold text-primary">{{ voucher.total_amount | format_currency }}</span>
+                </div>
+                <div class="mt-2 text-muted small fst-italic">
+                    Amount in words: {{ voucher.total_amount | amount_in_words }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

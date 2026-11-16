@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+
+{% block title %}Company Settings - Khata Desk{% endblock %}
+
+{% block extra_css %}
+<style>
+    .theme-choice { cursor: pointer; }
+    .theme-swatch { height: 46px; border-radius: 8px; border: 1px solid var(--tally-border); }
+    .theme-swatch.ocean { background: linear-gradient(120deg, #0f172a 0 32%, #0284c7 32% 58%, #f8fafc 58%); }
+    .theme-swatch.forest { background: linear-gradient(120deg, #12352d 0 32%, #16856a 32% 58%, #f3faf6 58%); }
+    .theme-swatch.sunset { background: linear-gradient(120deg, #442b37 0 32%, #c45d48 32% 58%, #fff8f2 58%); }
+    .theme-swatch.violet { background: linear-gradient(120deg, #30284c 0 32%, #7355bb 32% 58%, #f8f6ff 58%); }
+    .theme-swatch.slate { background: linear-gradient(120deg, #202d3d 0 32%, #4178a8 32% 58%, #f4f7fa 58%); }
+    .layout-item { cursor: grab; border: 1px solid var(--tally-border); border-radius: 8px; background: var(--tally-card); }
+    .layout-item.dragging { opacity: .45; }
+    .layout-item:focus-within { outline: 2px solid var(--tally-blue); }
+    .settings-tabs { border-bottom: 1px solid var(--tally-border); }
+    .settings-tabs .nav-link {
+        color: var(--tally-dark);
+        background-color: transparent;
+        border: 1px solid transparent;
+    }
+    .settings-tabs .nav-link:hover {
+        color: var(--tally-blue);
+        background-color: color-mix(in srgb, var(--tally-blue) 10%, transparent);
+    }
+    .settings-tabs .nav-link.active,
+    .settings-tabs .show > .nav-link {
+        color: #fff;
+        background-color: var(--tally-blue);
+        border-color: var(--tally-blue);
+        font-weight: 600;
+        box-shadow: 0 2px 6px color-mix(in srgb, var(--tally-blue) 25%, transparent);
+    }
+    .settings-tabs .nav-link.active i,
+    .settings-tabs .show > .nav-link i {
+        color: #fff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h4 class="fw-bold mb-1"><i class="fa-solid fa-sliders me-2 text-primary"></i>Company Settings & Customization</h4>
+    <p class="text-muted mb-0">Manage the organization, application, product lists, and invoice design for {{ company.name }}.</p>
+</div>
+
+<ul class="nav nav-pills settings-tabs flex-wrap gap-1 mb-3" role="tablist">
+    {% for tab_id, tab_label, tab_icon in [
+        ('organization', 'My company', 'fa-building'),
+        ('appearance', 'Appearance', 'fa-palette'),
+        ('product-values', 'Product dropdowns', 'fa-boxes-stacked'),
+        ('custom-fields', 'Custom fields', 'fa-list-check'),
+        ('invoice-design', 'PDF design', 'fa-file-pdf')
+    ] %}
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {{ 'active' if active_tab == tab_id }}" id="tab-{{ tab_id }}" data-bs-toggle="pill" data-bs-target="#panel-{{ tab_id }}" type="button" role="tab" aria-controls="panel-{{ tab_id }}" aria-selected="{{ 'true' if active_tab == tab_id else 'false' }}">
+            <i class="fa-solid {{ tab_icon }} me-1"></i>{{ tab_label }}
+        </button>
+    </li>
+    {% endfor %}
+</ul>
+
+<div class="tab-content">
+<div class="tab-pane fade {{ 'show active' if active_tab == 'organization' }}" id="panel-organization" role="tabpanel" aria-labelledby="tab-organization">
+<section class="card-custom p-4" id="organization">
+    <h5 class="fw-bold mb-1">Organization details</h5>
+    <p class="text-muted small">Only company administrators can edit the details shown on invoices.</p>
+    <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="company">
+        <div class="row g-3">
+            <div class="col-md-6"><label class="form-label" for="company-name">Organization name *</label><input class="form-control" id="company-name" name="name" maxlength="150" value="{{ company.name }}" required></div>
+            <div class="col-md-6"><label class="form-label" for="mailing-name">Mailing name</label><input class="form-control" id="mailing-name" name="mailing_name" maxlength="150" value="{{ company.mailing_name or '' }}"></div>
+            <div class="col-md-6"><label class="form-label" for="company-email">Email</label><input class="form-control" id="company-email" name="email" type="email" maxlength="120" value="{{ company.email or '' }}"></div>
+            <div class="col-md-6"><label class="form-label" for="company-phone">Phone</label>{% set phone_value = company.phone or '' %}{% include "partials/phone_input.html" %}</div>
+            <div class="col-md-3"><label class="form-label" for="company-website">Website</label><input class="form-control" id="company-website" name="website" maxlength="120" value="{{ company.website or '' }}"></div>
+            <div class="col-12"><label class="form-label" for="company-address">Address</label><textarea class="form-control" id="company-address" name="address" rows="2" maxlength="2000">{{ company.address or '' }}</textarea></div>
+            <div class="col-md-4"><label class="form-label" for="company-state">State</label><input class="form-control" id="company-state" name="state" maxlength="100" value="{{ company.state or '' }}"></div>
+            <div class="col-md-2"><label class="form-label" for="state-code">State code</label><input class="form-control" id="state-code" name="state_code" maxlength="10" value="{{ company.state_code or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="company-country">Country</label><input class="form-control" id="company-country" name="country" maxlength="100" value="{{ company.country or '' }}"></div>
+            <div class="col-md-2"><label class="form-label" for="pin-code">PIN code</label><input class="form-control" id="pin-code" name="pin_code" maxlength="20" value="{{ company.pin_code or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="gstin">GSTIN</label><input class="form-control text-uppercase" id="gstin" name="gstin" maxlength="15" value="{{ company.gstin or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="pan">PAN</label><input class="form-control text-uppercase" id="pan" name="pan" maxlength="10" value="{{ company.pan or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="tan">TAN</label><input class="form-control text-uppercase" id="tan" name="tan" maxlength="10" value="{{ company.tan or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="bank-name">Bank name</label><input class="form-control" id="bank-name" name="bank_name" maxlength="100" value="{{ company.bank_name or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="bank-account">Bank account number</label><input class="form-control" id="bank-account" name="bank_account_no" maxlength="50" value="{{ company.bank_account_no or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="bank-ifsc">IFSC</label><input class="form-control" id="bank-ifsc" name="bank_ifsc" maxlength="20" value="{{ company.bank_ifsc or '' }}"></div>
+            <div class="col-md-4"><label class="form-label" for="bank-branch">Bank branch</label><input class="form-control" id="bank-branch" name="bank_branch" maxlength="100" value="{{ company.bank_branch or '' }}"></div>
+            <div class="col-md-8">
+                <label class="form-label" for="company-logo">Company logo (PNG, JPEG, or WebP; max 2 MB)</label>
+                <input class="form-control" id="company-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+                {% if settings.logo_data %}
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <img src="{{ url_for('settings.logo') }}" alt="Current company logo" style="width:72px;height:56px;object-fit:contain">
+                    <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="remove_logo" value="1"> Remove current logo</label>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-md-8">
+                <label class="form-label" for="company-signature">Digital signature image (PNG, JPEG, or WebP; max 2 MB)</label>
+                <input class="form-control" id="company-signature" name="signature" type="file" accept="image/png,image/jpeg,image/webp">
+                {% if settings.signature_data %}
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <img src="{{ url_for('settings.signature') }}" alt="Current authorised signature" style="width:160px;height:56px;object-fit:contain">
+                    <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="remove_signature" value="1"> Remove current signature</label>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <button class="btn btn-tally mt-3" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i> Save organization details</button>
+    </form>
+</section>
+</div>
+
+<div class="tab-pane fade {{ 'show active' if active_tab == 'appearance' }}" id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance">
+<section class="card-custom p-4" id="appearance">
+    <h5 class="fw-bold mb-1">App appearance</h5>
+    <p class="text-muted small">Pick an accent palette, set the sidebar and page background colors, and control motion. Changes preview live; press Save to keep them for everyone in this company. Light / dark mode and compact density are personal and live in the account menu.</p>
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="appearance">
+        <div class="row g-3 mb-3">
+            {% for theme, label in themes.items() %}
+            <div class="col-6 col-md">
+                <label class="theme-choice w-100">
+                    <div class="theme-swatch {{ theme }} mb-2"></div>
+                    <input class="form-check-input me-1" type="radio" name="ui_theme" value="{{ theme }}" {{ 'checked' if settings.ui_theme == theme }}>
+                    <span class="small fw-semibold">{{ label }}</span>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-md-4">
+                <label class="form-label" for="ribbon-color">Sidebar color</label>
+                <input class="form-control form-control-color w-100" id="ribbon-color" name="ribbon_color" type="color" value="{{ settings.ribbon_color or '#1e293b' }}">
+            </div>
+            <div class="col-sm-6 col-md-4">
+                <label class="form-label" for="background-color">Page background (light mode)</label>
+                <input class="form-control form-control-color w-100" id="background-color" name="background_color" type="color" value="{{ settings.background_color or '#f8fafc' }}">
+            </div>
+        </div>
+        <div class="form-check form-switch mb-3">
+            <input class="form-check-input" id="animations-enabled" type="checkbox" name="animations_enabled" {{ 'checked' if settings.animations_enabled }}>
+            <label class="form-check-label" for="animations-enabled">Enable animations, smooth scrolling and hover effects</label>
+        </div>
+        <button class="btn btn-tally" type="submit">Save appearance</button>
+    </form>
+</section>
+</div>
+
+<div class="tab-pane fade {{ 'show active' if active_tab == 'product-values' }}" id="panel-product-values" role="tabpanel" aria-labelledby="tab-product-values">
+<section class="card-custom p-4" id="product-values">
+    <h5 class="fw-bold mb-1">Product dropdown values</h5>
+    <p class="text-muted small">Add the units of measure and stock groups your business uses. New values appear in product create and edit forms.</p>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <form method="POST" class="border rounded p-3 h-100">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="master_values">
+                <input type="hidden" name="value_type" value="unit">
+                <h6 class="fw-semibold">Add unit of measure</h6>
+                <div class="row g-2 align-items-end">
+                    <div class="col"><label class="form-label" for="unit-name">Unit name</label><input class="form-control" id="unit-name" name="name" maxlength="50" placeholder="e.g. Kilogram" required></div>
+                    <div class="col-4"><label class="form-label" for="unit-symbol">Symbol</label><input class="form-control text-uppercase" id="unit-symbol" name="symbol" maxlength="20" placeholder="KG" required></div>
+                    <div class="col-auto"><button class="btn btn-tally" type="submit">Add unit</button></div>
+                </div>
+                <div class="small text-muted mt-3">
+                    {% for unit in units %}<span class="badge text-bg-light border me-1 mb-1">{{ unit.name }} ({{ unit.symbol }})</span>{% else %}No units have been added.{% endfor %}
+                </div>
+            </form>
+        </div>
+        <div class="col-lg-6">
+            <form method="POST" class="border rounded p-3 h-100">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="master_values">
+                <input type="hidden" name="value_type" value="stock_group">
+                <h6 class="fw-semibold">Add stock group</h6>
+                <div class="row g-2 align-items-end">
+                    <div class="col"><label class="form-label" for="stock-group-name">Group name</label><input class="form-control" id="stock-group-name" name="name" maxlength="100" placeholder="e.g. Raw Materials" required></div>
+                    <div class="col-auto"><button class="btn btn-tally" type="submit">Add group</button></div>
+                </div>
+                <div class="small text-muted mt-3">
+                    {% for group in stock_groups %}<span class="badge text-bg-light border me-1 mb-1">{{ group.name }}</span>{% else %}No stock groups have been added.{% endfor %}
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+</div>
+
+<div class="tab-pane fade {{ 'show active' if active_tab == 'custom-fields' }}" id="panel-custom-fields" role="tabpanel" aria-labelledby="tab-custom-fields">
+<section class="card-custom p-4" id="custom-fields">
+    <h5 class="fw-bold mb-1">Custom fields</h5>
+    <p class="text-muted small">Admins define company-specific fields here. Active fields appear on customer, product, or sales invoice forms and their detail pages. Choose which values are printed on sales invoice PDFs.</p>
+    <form method="POST" class="border rounded p-3 mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="custom_field">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="custom-field-label">Field label</label>
+                <input class="form-control" id="custom-field-label" name="label" maxlength="80" required placeholder="e.g. Purchase order number">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="custom-field-entity">Add to</label>
+                <select class="form-select" id="custom-field-entity" name="entity_type" required>
+                    {% for key, label in custom_field_entities.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="custom-field-type">Input type</label>
+                <select class="form-select" id="custom-field-type" name="field_type" required>
+                    <option value="text">Text</option>
+                    <option value="number">Number</option>
+                    <option value="date">Date</option>
+                    <option value="dropdown">Dropdown</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" id="include-custom-field-pdf" type="checkbox" name="include_in_pdf" checked>
+                    <label class="form-check-label small" for="include-custom-field-pdf">Print on invoice</label>
+                </div>
+            </div>
+            <div class="col-12" id="dropdown-options-wrap" hidden>
+                <label class="form-label" for="custom-field-options">Dropdown options (one per line; at least two)</label>
+                <textarea class="form-control" id="custom-field-options" name="options" rows="3" placeholder="Option A&#10;Option B"></textarea>
+            </div>
+        </div>
+        <button class="btn btn-tally mt-3" type="submit"><i class="fa-solid fa-plus me-1"></i> Add custom field</button>
+    </form>
+
+    {% if custom_fields %}
+    <div class="table-responsive">
+        <table class="table tally-table align-middle">
+            <thead><tr><th>Label</th><th>Form</th><th>Type</th><th>PDF</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                {% for field in custom_fields %}
+                <tr>
+                    <td class="fw-semibold">{{ field.label }}</td>
+                    <td>{{ custom_field_entities[field.entity_type] }}</td>
+                    <td>{{ field.field_type|title }}{% if field.options_json %}<div class="small text-muted">{{ field.options_json }}</div>{% endif %}</td>
+                    <td>{{ 'Included' if field.include_in_pdf else 'Hidden' }}</td>
+                    <td>{{ 'Active' if field.is_active else 'Disabled' }}</td>
+                    <td class="text-end">
+                        <form method="POST" action="{{ url_for('settings.toggle_custom_field', field_id=field.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="is_active" value="{{ 'false' if field.is_active else 'true' }}">
+                            <button class="btn btn-sm {{ 'btn-outline-danger' if field.is_active else 'btn-outline-success' }}" type="submit">
+                                {{ 'Disable' if field.is_active else 'Enable' }}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No custom fields yet.</p>
+    {% endif %}
+</section>
+</div>
+
+<div class="tab-pane fade {{ 'show active' if active_tab == 'invoice-design' }}" id="panel-invoice-design" role="tabpanel" aria-labelledby="tab-invoice-design">
+<section class="card-custom p-4" id="invoice-design">
+    <h5 class="fw-bold mb-1">Sales invoice PDF design</h5>
+    <p class="text-muted small">Drag sections to reorder them. Use the arrow buttons for keyboard-accessible ordering. New PDFs use your saved design.</p>
+    <form method="POST" id="invoice-layout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="invoice">
+        <input type="hidden" name="section_order" id="section-order" value='{{ invoice_layout.order|tojson }}'>
+        <div class="row g-3">
+            <div class="col-md-6"><label class="form-label" for="invoice-title">Invoice heading</label><input class="form-control" id="invoice-title" name="invoice_title" maxlength="120" value="{{ invoice_layout.title }}" required></div>
+            <div class="col-md-3"><label class="form-label" for="title-alignment">Heading placement</label><select class="form-select" id="title-alignment" name="title_alignment"><option value="left" {{ 'selected' if invoice_layout.title_alignment == 'left' }}>Left</option><option value="center" {{ 'selected' if invoice_layout.title_alignment == 'center' }}>Center</option><option value="right" {{ 'selected' if invoice_layout.title_alignment == 'right' }}>Right</option></select></div>
+            <div class="col-md-3"><label class="form-label" for="invoice-accent">PDF accent color</label><input class="form-control form-control-color" id="invoice-accent" name="invoice_accent" type="color" value="{{ invoice_layout.accent }}"></div>
+            <div class="col-12"><label class="form-label" for="invoice-footer">Printed page footer text</label><input class="form-control" id="invoice-footer" name="invoice_footer" maxlength="120" value="{{ invoice_layout.footer_text }}" required></div>
+            <div class="col-12">
+                <label class="form-label">Page margins (millimetres; 4-30)</label>
+                <div class="row g-2">
+                    {% for side in ['top', 'right', 'bottom', 'left'] %}
+                    <div class="col-6 col-md-3"><label class="form-label small" for="margin-{{ side }}">{{ side|title }}</label><input class="form-control" id="margin-{{ side }}" name="margin_{{ side }}" type="number" min="4" max="30" value="{{ invoice_layout['margin_' ~ side] }}" required></div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <label class="form-label" for="layout-list">Page structure</label>
+                <ol class="list-unstyled d-grid gap-2 mb-0" id="layout-list" aria-label="Draggable PDF invoice sections">
+                    {% for key in invoice_layout.order %}
+                    <li class="layout-item d-flex align-items-center justify-content-between p-2" draggable="true" data-section="{{ key }}">
+                        <span><i class="fa-solid fa-grip-vertical text-muted me-2" aria-hidden="true"></i>{{ invoice_sections[key] }}</span>
+                        <span>
+                            <button class="btn btn-sm btn-outline-secondary move-section" type="button" data-direction="-1" aria-label="Move {{ invoice_sections[key] }} up"><i class="fa-solid fa-arrow-up"></i></button>
+                            <button class="btn btn-sm btn-outline-secondary move-section" type="button" data-direction="1" aria-label="Move {{ invoice_sections[key] }} down"><i class="fa-solid fa-arrow-down"></i></button>
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ol>
+            </div>
+            <div class="col-lg-5">
+                <div class="border rounded p-3 h-100 bg-body-tertiary">
+                    <div class="small text-uppercase text-muted mb-2">Live layout preview</div>
+                    <div class="bg-white border rounded shadow-sm p-3" id="invoice-preview" style="border-top:5px solid {{ invoice_layout.accent }} !important">
+                        <div class="fw-bold mb-2" id="preview-title" style="text-align:{{ invoice_layout.title_alignment }}">{{ invoice_layout.title }}</div>
+                        <div id="preview-sections" class="d-grid gap-1 small"></div>
+                        <div class="border-top text-muted mt-2 pt-2 small" id="preview-footer">{{ invoice_layout.footer_text }}</div>
+                    </div>
+                    <p class="small text-muted mt-2 mb-0">The preview shows section order and color; actual invoice values appear when you download a PDF.</p>
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-tally mt-3" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i> Save invoice design</button>
+    </form>
+</section>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* live preview of appearance choices */
+(function () {
+    var b = document.body;
+    document.querySelectorAll('input[name="ui_theme"]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) b.setAttribute('data-theme', r.value); }); });
+    var rc = document.getElementById('ribbon-color'), bc = document.getElementById('background-color');
+    if (rc) rc.addEventListener('input', function () { b.style.setProperty('--company-ribbon', rc.value); });
+    if (bc) bc.addEventListener('input', function () { b.style.setProperty('--company-background', bc.value); });
+})();
+</script>
+
+<script>
+(() => {
+    const fieldType = document.getElementById('custom-field-type');
+    const optionsWrap = document.getElementById('dropdown-options-wrap');
+    fieldType.addEventListener('change', () => {
+        optionsWrap.hidden = fieldType.value !== 'dropdown';
+    });
+
+    const list = document.getElementById('layout-list');
+    const orderInput = document.getElementById('section-order');
+    const titleInput = document.getElementById('invoice-title');
+    const alignmentInput = document.getElementById('title-alignment');
+    const accentInput = document.getElementById('invoice-accent');
+    const footerInput = document.getElementById('invoice-footer');
+    const labels = {{ invoice_sections|tojson }};
+    let dragged = null;
+
+    function syncPreview() {
+        const order = Array.from(list.querySelectorAll('[data-section]')).map(item => item.dataset.section);
+        orderInput.value = JSON.stringify(order);
+        document.getElementById('preview-sections').innerHTML = order.map(key =>
+            `<div class="border rounded px-2 py-1">${labels[key]}</div>`
+        ).join('');
+        document.getElementById('preview-title').textContent = titleInput.value;
+        document.getElementById('preview-title').style.textAlign = alignmentInput.value;
+        document.getElementById('preview-footer').textContent = footerInput.value;
+        document.getElementById('invoice-preview').style.borderTopColor = accentInput.value;
+    }
+
+    list.addEventListener('dragstart', event => {
+        dragged = event.target.closest('[data-section]');
+        if (dragged) dragged.classList.add('dragging');
+    });
+    list.addEventListener('dragend', () => {
+        if (dragged) dragged.classList.remove('dragging');
+        dragged = null;
+        syncPreview();
+    });
+    list.addEventListener('dragover', event => {
+        event.preventDefault();
+        const target = event.target.closest('[data-section]');
+        if (!dragged || !target || target === dragged) return;
+        const box = target.getBoundingClientRect();
+        list.insertBefore(dragged, event.clientY < box.top + box.height / 2 ? target : target.nextSibling);
+    });
+    list.addEventListener('click', event => {
+        const button = event.target.closest('.move-section');
+        if (!button) return;
+        const item = button.closest('[data-section]');
+        const neighbor = button.dataset.direction === '-1' ? item.previousElementSibling : item.nextElementSibling;
+        if (!neighbor) return;
+        if (button.dataset.direction === '-1') list.insertBefore(item, neighbor);
+        else list.insertBefore(neighbor, item);
+        syncPreview();
+    });
+    [titleInput, alignmentInput, accentInput, footerInput].forEach(input =>
+        input.addEventListener('input', syncPreview)
+    );
+    syncPreview();
+})();
+</script>
+{% endblock %}

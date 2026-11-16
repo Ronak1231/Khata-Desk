@@ -1,0 +1,48 @@
+{
+  "name": "Khata Desk - Tally Prime ERP",
+  "short_name": "Khata Desk",
+  "description": "Professional Accounting and Inventory Management ERP",
+  "start_url": "/dashboard/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0e16",
+  "theme_color": "#1e293b",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New Invoice",
+      "short_name": "Invoice",
+      "description": "Create a new sales invoice",
+      "url": "/vouchers/sales/new",
+      "icons": [{ "src": "/app-icon.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Customers",
+      "short_name": "Parties",
+      "description": "View parties and customers",
+      "url": "/parties/customers",
+      "icons": [{ "src": "/app-icon.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Stock Items",
+      "short_name": "Products",
+      "description": "Inventory stock items",
+      "url": "/products/",
+      "icons": [{ "src": "/app-icon.png", "sizes": "512x512" }]
+    }
+  ]
+}

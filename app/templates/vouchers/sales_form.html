@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Sales Invoice' if is_edit else 'Create Sales Invoice' }} - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-file-circle-plus me-2 text-primary"></i>{{ 'Edit Sales Invoice ' ~ voucher.voucher_number if is_edit else 'Create Sales Invoice (Tax Invoice)' }}</h5>
+                <span class="badge bg-primary fs-6">Financial Year 2026-27</span>
+            </div>
+            <hr>
+
+            <form method="POST" action="{{ url_for('vouchers.edit_sales', voucher_id=voucher.id) if is_edit else url_for('vouchers.create_sales') }}" id="invoiceForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label font-medium">Select Customer (Debtor) <span class="text-danger">*</span></label>
+                        <select name="customer_id" class="form-select select2" required>
+                            <option value="">-- Choose Customer --</option>
+                            {% for c in customers %}
+                            <option value="{{ c.id }}" {{ 'selected' if is_edit and voucher.party_ledger_id == c.ledger_id else '' }}>{{ c.name }} (GSTIN: {{ c.gstin or 'N/A' }})</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Don't see customer? <a href="{{ url_for('masters.create_customer') }}">+ Add Customer</a></div>
+                        <div class="small mt-2" id="selected-customer-fields"></div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label font-medium">Invoice Date <span class="text-danger">*</span></label>
+                        <input type="date" name="voucher_date" class="form-control" value="{{ today_str }}" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label font-medium">Delivery Note / Ref No.</label>
+                        <input type="text" name="reference_no" class="form-control" placeholder="e.g. DEL-18-Sept-26" value="{{ voucher.reference_no or '' if is_edit else '' }}">
+                    </div>
+                </div>
+
+                <h6 class="fw-bold border-bottom pb-2 mb-3">Item Details</h6>
+
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered align-middle" id="itemsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 45%;">Item Description</th>
+                                <th style="width: 20%;">Quantity</th>
+                                <th style="width: 20%;">Rate (₹)</th>
+                                <th style="width: 15%;">Amount (₹)</th>
+                                <th style="width: 5%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemRows">
+                            {% if is_edit %}
+                            {% for line in voucher.lines if line.item_id %}
+                            <tr>
+                                <td>
+                                    <select name="item_id[]" class="form-select item-select" required onchange="updateRate(this)">
+                                        <option value="">-- Select Product --</option>
+                                        {% for item in items %}
+                                        <option value="{{ item.id }}" data-rate="{{ item.selling_rate }}" {{ 'selected' if item.id == line.item_id else '' }}>{{ item.name }} (HSN: {{ item.hsn_sac or 'N/A' }})</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="small mt-1 item-custom-values"></div>
+                                </td>
+                                <td><input type="number" step="0.001" name="quantity[]" class="form-control qty-input" value="{{ line.quantity }}" required oninput="calcRow(this)"></td>
+                                <td><input type="number" step="0.01" name="rate[]" class="form-control rate-input" value="{{ line.rate }}" required oninput="calcRow(this)"></td>
+                                <td><input type="text" class="form-control amount-output font-mono fw-bold" readonly value="{{ line.amount }}"></td>
+                                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)"><i class="fa-solid fa-trash"></i></button></td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td>
+                                    <select name="item_id[]" class="form-select item-select" required onchange="updateRate(this)">
+                                        <option value="">-- Select Product --</option>
+                                        {% for item in items %}
+                                        <option value="{{ item.id }}" data-rate="{{ item.selling_rate }}">{{ item.name }} (HSN: {{ item.hsn_sac or 'N/A' }})</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="small mt-1 item-custom-values"></div>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.001" name="quantity[]" class="form-control qty-input" value="1.000" required oninput="calcRow(this)">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" name="rate[]" class="form-control rate-input" value="0.00" required oninput="calcRow(this)">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control amount-output font-mono fw-bold" readonly value="0.00">
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)"><i class="fa-solid fa-trash"></i></button>
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="button" class="btn btn-sm btn-outline-secondary mb-4" onclick="addRow()">
+                    <i class="fa-solid fa-plus me-1"></i> Add Another Item Line
+                </button>
+
+                {% include "partials/custom_fields.html" %}
+
+                <div class="mb-4">
+                    <label class="form-label font-medium">Narration / Notes</label>
+                    <textarea name="narration" class="form-control" rows="2" placeholder="Crushed sand supply for construction site..."></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('vouchers.index') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-tally"><i class="fa-solid fa-check me-1"></i> {{ 'Save Invoice Changes' if is_edit else 'Post Sales Invoice' }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    window.customerCustomValues = {{ customer_custom_values|tojson }};
+    window.itemCustomValues = {{ item_custom_values|tojson }};
+    window.isEditingInvoice = {{ is_edit|tojson }};
+    const customerSelect = document.querySelector('select[name="customer_id"]');
+    const customerFields = document.getElementById('selected-customer-fields');
+    if (customerSelect) {
+        customerSelect.addEventListener('change', function() {
+            renderRecordFields(customerFields, window.customerCustomValues[customerSelect.value], 'Customer details');
+            const itemSelects = document.querySelectorAll('.item-select');
+            itemSelects.forEach(select => {
+                if (select.value) {
+                    updateRate(select);
+                }
+            });
+        });
+    }
+    if (window.isEditingInvoice) {
+        renderRecordFields(customerFields, window.customerCustomValues[customerSelect.value], 'Customer details');
+        document.querySelectorAll('.item-select').forEach(select => {
+            const values = window.itemCustomValues && window.itemCustomValues[select.value];
+            renderRecordFields(select.closest('tr').querySelector('.item-custom-values'), values, 'Product details');
+        });
+        document.querySelectorAll('.qty-input').forEach(input => calcRow(input));
+    } else if (customerSelect) {
+        customerSelect.dispatchEvent(new Event('change'));
+    }
+});
+
+function renderRecordFields(container, values, heading) {
+    container.replaceChildren();
+    if (!values || !values.length) return;
+    const title = document.createElement('span');
+    title.className = 'text-muted fw-semibold me-1';
+    title.textContent = `${heading}: `;
+    container.appendChild(title);
+    values.forEach(([label, value], index) => {
+        if (index) container.appendChild(document.createTextNode(' · '));
+        const fieldLabel = document.createElement('span');
+        fieldLabel.className = 'text-muted';
+        fieldLabel.textContent = `${label}: `;
+        container.appendChild(fieldLabel);
+        container.appendChild(document.createTextNode(value));
+    });
+}
+
+function updateRate(selectElem) {
+    const customerSelect = document.querySelector('select[name="customer_id"]');
+    const customerId = customerSelect ? customerSelect.value : '';
+    const itemId = selectElem.value;
+    const row = selectElem.closest('tr');
+    renderRecordFields(
+        row.querySelector('.item-custom-values'),
+        window.itemCustomValues && window.itemCustomValues[itemId],
+        'Product details'
+    );
+    
+    if (!itemId) {
+        row.querySelector('.rate-input').value = '0.00';
+        calcRow(selectElem);
+        return;
+    }
+
+    fetch(`/vouchers/api/item-rate?customer_id=${customerId}&item_id=${itemId}`)
+        .then(response => response.json())
+        .then(data => {
+            row.querySelector('.rate-input').value = parseFloat(data.rate).toFixed(2);
+            calcRow(selectElem);
+        })
+        .catch(err => {
+            console.error('Error fetching rate:', err);
+            // Fallback to data-rate attribute
+            const option = selectElem.options[selectElem.selectedIndex];
+            const fallbackRate = option.getAttribute('data-rate') || 0;
+            row.querySelector('.rate-input').value = parseFloat(fallbackRate).toFixed(2);
+            calcRow(selectElem);
+        });
+}
+
+function calcRow(elem) {
+    const row = elem.closest('tr');
+    const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+    const rate = parseFloat(row.querySelector('.rate-input').value) || 0;
+    const amount = (qty * rate).toFixed(2);
+    row.querySelector('.amount-output').value = amount;
+}
+
+function addRow() {
+    const tbody = document.getElementById('itemRows');
+    const firstRow = tbody.querySelector('tr');
+    const newRow = firstRow.cloneNode(true);
+    newRow.querySelector('.qty-input').value = '1.000';
+    newRow.querySelector('.rate-input').value = '0.00';
+    newRow.querySelector('.amount-output').value = '0.00';
+    newRow.className = 'row-animation fade-in-up';
+    tbody.appendChild(newRow);
+}
+
+function removeRow(btn) {
+    const tbody = document.getElementById('itemRows');
+    if (tbody.querySelectorAll('tr').length > 1) {
+        btn.closest('tr').remove();
+    }
+}
+</script>
+{% endblock %}

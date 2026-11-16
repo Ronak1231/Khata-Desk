@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Activate Khata Desk{% endblock %}
+
+{% block content %}
+<div class="kd-auth-wrap">
+    {% include "auth/_hero.html" %}
+    <section class="kd-auth-panel">
+        <div class="card-custom kd-auth-card">
+            <div class="mb-4">
+                <h4 class="mb-1">{% if is_mobile %}Activate on this Phone{% elif is_cloud %}Register Khata Desk Cloud{% else %}Activate Khata Desk{% endif %}</h4>
+                <p class="text-muted small mb-0">{% if is_mobile %}Enter your license key to activate this Android phone. Once activated, this phone will not ask for the license key again.{% elif is_cloud %}Enter your Cloud license key to set up the license administrator. After setup, the administrator creates accounts for other users; they sign in here on future visits.{% else %}Enter the license key provided by your administrator.{% endif %}</p>
+            </div>
+            {% include "auth/_license_service_status.html" %}
+            <form method="POST" action="{{ url_for('auth.activate_license') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="device_fingerprint" id="device_fingerprint">
+                <input type="hidden" name="device_label" id="device_label">
+                <div class="mb-3">
+                    <label class="form-label" for="license_key">License key</label>
+                    <input type="text" name="license_key" id="license_key" class="form-control font-monospace" placeholder="e.g. KD-XXXX-XXXX-XXXX" autocomplete="off" required autofocus>
+                </div>
+                <button type="submit" class="btn btn-tally w-100 py-2">
+                    <i class="fa-solid fa-shield-halved me-2"></i>{% if is_mobile %}Activate this Phone{% elif is_cloud %}Register Cloud license{% else %}Activate this PC{% endif %}
+                </button>
+            </form>
+        </div>
+    </section>
+</div>
+<script>
+    (async () => {
+        const storageKey = 'khata-desk-device-id';
+        let deviceId = null;
+        let deviceLabel = 'Web Browser';
+        if (window.AndroidBridge) {
+            try {
+                deviceId = window.AndroidBridge.getDeviceId();
+                deviceLabel = window.AndroidBridge.getDeviceLabel();
+                const savedKey = window.AndroidBridge.getLicenseKey();
+                if (savedKey && !document.getElementById('license_key').value) {
+                    document.getElementById('license_key').value = savedKey;
+                }
+            } catch (e) {}
+        }
+        if (!deviceId) {
+            deviceId = localStorage.getItem(storageKey);
+            if (!deviceId) {
+                deviceId = crypto.randomUUID();
+                localStorage.setItem(storageKey, deviceId);
+            }
+        }
+        const bytes = new TextEncoder().encode(deviceId);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        document.getElementById('device_fingerprint').value = Array.from(new Uint8Array(digest))
+            .map(byte => byte.toString(16).padStart(2, '0')).join('');
+        document.getElementById('device_label').value = deviceLabel;
+    })();
+</script>
+{% endblock %}

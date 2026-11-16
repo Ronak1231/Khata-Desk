@@ -1,0 +1,10 @@
+{% set phone_region, phone_number = phone_form_values(phone_value|default('')) %}
+<div class="input-group">
+    {% set phone_field_prefix = phone_field_prefix|default('phone') %}
+    <select class="form-select" style="flex: 0 0 180px; width: 180px" name="{{ phone_field_prefix }}_country_region" aria-label="Country calling code">
+        {% for country_name, calling_code, region in phone_country_codes %}
+        <option value="{{ region }}" {{ 'selected' if region == phone_region }}>{{ country_name }} ({{ calling_code }})</option>
+        {% endfor %}
+    </select>
+    <input class="form-control" type="tel" name="{{ phone_field_prefix }}_local" maxlength="24" value="{{ phone_number }}" placeholder="Phone number" autocomplete="tel-national" pattern="[0-9+() .-]{5,24}" title="Enter a valid phone number for the selected country">
+</div>

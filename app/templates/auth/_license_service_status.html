@@ -1,0 +1,35 @@
+<div id="license-service-status" class="alert alert-info py-2 small d-none" role="status" aria-live="polite"></div>
+<script>
+    (() => {
+        const status = document.getElementById('license-service-status');
+        if (!status) return;
+        const endpoint = {{ url_for('license_api_health')|tojson }};
+
+        async function checkLicenseService() {
+            try {
+                const response = await fetch(endpoint, {cache: 'no-store'});
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.status === 'ok') {
+                        status.classList.add('d-none');
+                        return;
+                    }
+                }
+            } catch (error) {
+                // Keep polling while the free service wakes or connectivity returns.
+            }
+            status.textContent = 'Connecting to the license service. Free hosting can take up to a minute to wake; this page will keep checking automatically.';
+            status.classList.remove('d-none');
+            window.setTimeout(checkLicenseService, 8000);
+        }
+
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', () => {
+                status.textContent = 'Connecting to the license service. Please keep this page open while the server wakes.';
+                status.classList.remove('d-none');
+            });
+        });
+
+        checkLicenseService();
+    })();
+</script>

@@ -1,0 +1,49 @@
+<div class="table-search card-custom p-3 mb-3 no-print">
+    <label class="visually-hidden" for="{{ search_id }}">Search records</label>
+    <div class="input-group">
+        <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+        <input class="form-control" id="{{ search_id }}" type="search" placeholder="{{ search_placeholder }}" autocomplete="off" aria-controls="{{ search_target }}">
+        <button class="btn btn-outline-secondary" type="button" data-clear-search="{{ search_id }}" aria-label="Clear search">Clear</button>
+    </div>
+    <div class="small text-muted mt-2" id="{{ search_id }}-count" aria-live="polite"></div>
+</div>
+<script>
+(() => {
+    const input = document.getElementById({{ search_id|tojson }});
+    const body = document.getElementById({{ search_target|tojson }});
+    const count = document.getElementById({{ search_id|tojson }} + '-count');
+    const clear = document.querySelector('[data-clear-search="' + {{ search_id|tojson }} + '"]');
+    if (!input || !body || !count || !clear) return;
+    const rows = Array.from(body.querySelectorAll('.searchable-row'));
+    const emptyRow = document.createElement('tr');
+    const emptyCell = document.createElement('td');
+    emptyCell.colSpan = body.closest('table').tHead.rows[0].cells.length;
+    emptyCell.className = 'text-center py-4 text-muted';
+    emptyCell.textContent = 'No matching records.';
+    emptyRow.appendChild(emptyCell);
+    emptyRow.hidden = true;
+    body.appendChild(emptyRow);
+    const filterRows = () => {
+        const query = input.value.trim().toLocaleLowerCase();
+        let visible = 0;
+        rows.forEach(row => {
+            const matches = row.textContent.toLocaleLowerCase().includes(query);
+            row.hidden = !matches;
+            const detailRow = row.nextElementSibling;
+            if (detailRow && detailRow.classList.contains('search-detail-row')) {
+                detailRow.hidden = !matches;
+            }
+            if (matches) visible += 1;
+        });
+        emptyRow.hidden = visible !== 0 || rows.length === 0;
+        count.textContent = query ? `${visible} matching records` : `${rows.length} records`;
+    };
+    input.addEventListener('input', filterRows);
+    clear.addEventListener('click', () => {
+        input.value = '';
+        filterRows();
+        input.focus();
+    });
+    filterRows();
+})();
+</script>

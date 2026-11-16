@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="kd-auth-wrap">
+    {% include "auth/_hero.html" %}
+    <section class="kd-auth-panel">
+        <div class="card-custom kd-auth-card">
+            <div class="mb-4">
+                <h4 class="mb-1">{% if is_demo %}Try Khata Desk{% else %}Welcome back{% endif %}</h4>
+                <p class="text-muted small mb-0">
+                    {% if is_demo %}No account, password, activation, or API key needed.{% else %}Sign in with your email and password.{% endif %}
+                </p>
+            </div>
+            {% if is_demo %}
+            <div class="alert alert-info small" role="status">
+                Your demo workspace is private to this browser. It expires after 24 hours and is cleared on the next site visit.
+            </div>
+            <form method="POST" action="{{ url_for('auth.demo_login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+                <button type="submit" class="btn btn-tally w-100 py-2">
+                    Start free demo <i class="fa-solid fa-arrow-right ms-2"></i>
+                </button>
+            </form>
+            {% else %}
+            {% include "auth/_license_service_status.html" %}
+
+            <form method="POST" action="{{ url_for('auth.login_submit', next=request.args.get('next')) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label class="form-label" for="email">Email address</label>
+                    <input type="email" name="email" id="email" class="form-control" placeholder="you@gmail.com" autocomplete="email" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" name="password" id="password" class="form-control" autocomplete="current-password" required>
+                </div>
+                <div class="mb-4 form-check">
+                    <input type="checkbox" name="remember" class="form-check-input" id="remember">
+                    <label class="form-check-label small" for="remember">Keep me signed in</label>
+                </div>
+                <button type="submit" class="btn btn-tally w-100 py-2">
+                    Sign in <i class="fa-solid fa-arrow-right ms-2"></i>
+                </button>
+            </form>
+
+            <div class="kd-auth-or">OR</div>
+            <a href="{{ url_for('auth.google_login', next=request.args.get('next')) }}" class="btn btn-outline-dark w-100 py-2" data-no-transition>
+                <i class="fa-brands fa-google me-2"></i> Continue with Google
+            </a>
+
+            {% if is_cloud %}
+            <div class="text-center mt-4">
+                <p class="text-muted small mb-2">New to Khata Desk Cloud?</p>
+                <a href="{{ url_for('auth.activate_license', next=request.args.get('next')) }}" class="btn btn-outline-info w-100 py-2">
+                    Register / activate a license
+                </a>
+                <p class="text-muted small mt-2 mb-0">Set up the license administrator once. Ask the administrator to create your account, then use this sign-in page for future visits.</p>
+            </div>
+            {% elif activation_required %}
+            <p class="text-muted small text-center mt-4 mb-0">This PC is not activated for this license. <a href="{{ url_for('auth.activate_license') }}">Activate this PC or enter another license key</a>.</p>
+            {% elif registration_open %}
+            <p class="text-muted small text-center mt-4 mb-0">First account for this license? <a href="{{ url_for('auth.register', next=request.args.get('next')) }}">Set up the administrator</a></p>
+            {% else %}
+            <p class="text-muted small text-center mt-4 mb-0">Accounts are created by your license administrator.</p>
+            {% endif %}
+            {% if not is_cloud %}
+            <p class="text-muted small text-center mt-3 mb-0"><a href="{{ url_for('auth.activate_license') }}">Activate or change license</a></p>
+            {% endif %}
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

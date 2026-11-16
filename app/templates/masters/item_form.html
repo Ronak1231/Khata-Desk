@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Product' if item else 'Create Product' }} - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card-custom p-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-box-open me-2 text-primary"></i>{{ 'Edit Product' if item else 'Add Product Item Master' }}</h5>
+            <hr>
+
+            <form method="POST" action="{{ url_for('masters.edit_item', item_id=item.id) if item else url_for('masters.create_item') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label class="form-label font-medium">Product Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. CRUSHED SAND" value="{{ item.name if item else '' }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium">SKU / Code</label>
+                        <input type="text" name="sku" class="form-control" placeholder="CS-01" value="{{ item.sku if item else '' }}">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label font-medium">HSN / SAC Code</label>
+                        <input type="text" name="hsn_sac" class="form-control" placeholder="25171010" value="{{ item.hsn_sac if item else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium">Unit of Measure <span class="text-danger">*</span></label>
+                        <select name="unit_id" class="form-select" required>
+                            {% for u in units %}
+                            <option value="{{ u.id }}" {{ 'selected' if item and item.unit_id == u.id else '' }}>{{ u.name }} ({{ u.symbol }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium">Stock Group</label>
+                        <select name="group_id" class="form-select">
+                            <option value="">-- None --</option>
+                            {% for g in groups %}
+                            <option value="{{ g.id }}" {{ 'selected' if item and item.group_id == g.id else '' }}>{{ g.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label font-medium">Purchase Rate (₹)</label>
+                        <input type="number" step="0.01" name="purchase_rate" class="form-control" value="{{ item.purchase_rate if item else '0.00' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium">Selling Rate (₹)</label>
+                        <input type="number" step="0.01" name="selling_rate" class="form-control" value="{{ item.selling_rate if item else '0.00' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium">GST Rate %</label>
+                        <select name="gst_rate" class="form-select">
+                            <option value="0" {{ 'selected' if item and item.gst_rate == 0 else '' }}>0% (Exempt)</option>
+                            <option value="5" {{ 'selected' if not item or item.gst_rate == 5 else '' }}>5%</option>
+                            <option value="12" {{ 'selected' if item and item.gst_rate == 12 else '' }}>12%</option>
+                            <option value="18" {{ 'selected' if item and item.gst_rate == 18 else '' }}>18%</option>
+                            <option value="28" {{ 'selected' if item and item.gst_rate == 28 else '' }}>28%</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label font-medium">Opening Stock Quantity</label>
+                    <input type="number" step="0.001" name="opening_qty" class="form-control" value="{{ item.opening_qty if item else '0.000' }}">
+                </div>
+
+                {% include "partials/custom_fields.html" %}
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('masters.items') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-tally"><i class="fa-solid fa-save me-1"></i> {{ 'Update Product' if item else 'Save Product' }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Customer' if customer else 'Create Customer' }} - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-9 col-lg-10">
+        <div class="card-custom p-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-user-plus me-2 text-primary"></i>{{ 'Edit Customer' if customer else 'Add Customer Master' }}</h5>
+            <hr>
+
+            <form method="POST" action="{{ url_for('masters.edit_customer', customer_id=customer.id) if customer else url_for('masters.create_customer') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label class="form-label font-medium" for="customer-name">Customer / Business Name <span class="text-danger">*</span></label>
+                        <input id="customer-name" type="text" name="name" class="form-control" maxlength="150" placeholder="e.g. Sample Customer Trading Co." value="{{ customer.name if customer else '' }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium" for="contact-person">Contact Person</label>
+                        <input id="contact-person" type="text" name="contact_person" class="form-control" maxlength="100" placeholder="e.g. Sample Contact" value="{{ customer.contact_person if customer else '' }}">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label font-medium" for="gstin">GSTIN</label>
+                        <input id="gstin" type="text" name="gstin" class="form-control text-uppercase" maxlength="15" placeholder="27AAAAA0000A1Z5 (sample)" value="{{ customer.gstin if customer else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium" for="customer-pan">PAN</label>
+                        <input id="customer-pan" type="text" name="pan" class="form-control text-uppercase" maxlength="10" placeholder="AAAAA0000A (sample)" value="{{ customer.pan if customer else '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium" for="customer-email">Email</label>
+                        <input id="customer-email" type="email" name="email" class="form-control" maxlength="120" placeholder="accounts@example.invalid" value="{{ customer.email if customer else '' }}">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-6">
+                        <label class="form-label font-medium">Phone</label>
+                        {% set phone_value = customer.phone if customer else '' %}
+                        {% set phone_field_prefix = 'phone' %}
+                        {% include "partials/phone_input.html" %}
+                    </div>
+                    <div class="col-lg-6">
+                        <label class="form-label font-medium">Mobile</label>
+                        {% set phone_value = customer.mobile if customer else '' %}
+                        {% set phone_field_prefix = 'mobile' %}
+                        {% include "partials/phone_input.html" %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label font-medium" for="customer-address">Billing Address</label>
+                    <textarea id="customer-address" name="address" class="form-control" rows="2" maxlength="2000" placeholder="Street, building, area">{{ customer.address if customer else '' }}</textarea>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label font-medium" for="customer-city">City</label>
+                        <input id="customer-city" type="text" name="city" class="form-control" maxlength="100" value="{{ customer.city if customer else '' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label font-medium" for="customer-state">State / Province</label>
+                        <input id="customer-state" type="text" name="state" class="form-control" maxlength="100" value="{{ customer.state if customer else (company.state or '') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label font-medium" for="customer-state-code">State Code</label>
+                        <input id="customer-state-code" type="text" name="state_code" class="form-control" maxlength="10" value="{{ customer.state_code if customer else (company.state_code or '') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label font-medium" for="customer-pincode">PIN / ZIP Code</label>
+                        <input id="customer-pincode" type="text" name="pincode" class="form-control" maxlength="20" value="{{ customer.pincode if customer else '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label font-medium" for="customer-country">Country</label>
+                        <input id="customer-country" type="text" name="country" class="form-control" maxlength="100" value="{{ customer.country if customer else (company.country or 'India') }}">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label font-medium" for="shipping-address">Shipping / Delivery Address</label>
+                    <textarea id="shipping-address" name="shipping_address" class="form-control" rows="2" maxlength="2000" placeholder="Leave blank if same as billing address">{{ customer.shipping_address if customer else '' }}</textarea>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label class="form-label font-medium" for="credit-days">Credit Period (days)</label>
+                        <input id="credit-days" type="number" name="credit_days" class="form-control" min="0" max="36500" value="{{ customer.credit_days if customer else 30 }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label font-medium" for="credit-limit">Credit Limit ({{ company.currency_symbol or '₹' }})</label>
+                        <input id="credit-limit" type="number" name="credit_limit" class="form-control" min="0" step="0.01" value="{{ customer.credit_limit if customer else '0.00' }}">
+                    </div>
+                </div>
+
+                {% include "partials/custom_fields.html" %}
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('masters.customers') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-tally"><i class="fa-solid fa-save me-1"></i> {{ 'Update Customer' if customer else 'Save Customer' }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

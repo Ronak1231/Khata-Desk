@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Create Supplier - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card-custom p-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-truck-field-un me-2 text-primary"></i>Add Supplier Master</h5>
+            <hr>
+
+            <form method="POST" action="{{ url_for('masters.create_supplier') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label class="form-label font-medium">Supplier Business Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. MAHARASHTRA STONE QUARRY" required>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label font-medium">GSTIN</label>
+                        <input type="text" name="gstin" class="form-control" placeholder="27CCCCC3333C1Z3 (sample)">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label font-medium">State</label>
+                        <input type="text" name="state" class="form-control" value="Maharashtra">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label font-medium">State Code</label>
+                        <input type="text" name="state_code" class="form-control" value="27">
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label font-medium">Phone</label>
+                        {% set phone_value = '' %}
+                        {% include "partials/phone_input.html" %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label font-medium">Email</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label font-medium">Address</label>
+                    <textarea name="address" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('masters.suppliers') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-tally"><i class="fa-solid fa-save me-1"></i> Save Supplier</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

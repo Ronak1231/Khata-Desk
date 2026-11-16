@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Customers - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="fa-solid fa-users me-2 text-primary"></i>Customer Directory (Debtors)</h4>
+        <p class="text-muted small mb-0">Manage customer accounts, addresses & GSTINs</p>
+    </div>
+    <div>
+        <a href="{{ url_for('masters.create_customer') }}" class="btn btn-tally">
+            <i class="fa-solid fa-plus me-1"></i> Add Customer
+        </a>
+    </div>
+</div>
+
+{% set search_id = 'customer-search' %}
+{% set search_target = 'customer-rows' %}
+{% set search_placeholder = 'Search customers by name, GSTIN, phone, email, or address...' %}
+{% include "partials/table_search.html" %}
+
+<div class="card-custom">
+    <div class="table-responsive">
+        <table class="table tally-table align-middle">
+            <thead>
+                <tr>
+                    <th>Customer Name</th>
+                    <th>GSTIN</th>
+                    <th>State</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="customer-rows">
+                {% for c in customers %}
+                <tr class="row-animation fade-in-up searchable-row">
+                    <td class="fw-bold text-dark">
+                        {{ c.name }}
+                        {% if not c.is_active %}<span class="badge text-bg-secondary ms-1">Removed</span>{% endif %}
+                        {% if c.contact_person %}<div class="small text-muted fw-normal">{{ c.contact_person }}</div>{% endif %}
+                    </td>
+                    <td><span class="badge bg-secondary-subtle text-secondary border">{{ c.gstin or 'N/A' }}</span></td>
+                    <td>{{ c.state or 'Maharashtra' }} <br><small class="text-muted">Code: {{ c.state_code or '27' }}</small></td>
+                    <td>{{ c.phone or c.mobile or '-' }}{% if c.mobile and c.phone %}<div class="small text-muted">{{ c.mobile }}</div>{% endif %}</td>
+                    <td>{{ c.email or '-' }}</td>
+                    <td class="small text-muted">{{ c.address or '-' }}{% if c.city or c.pincode %}<div>{{ c.city or '' }}{% if c.city and c.pincode %}, {% endif %}{{ c.pincode or '' }}</div>{% endif %}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('masters.edit_customer', customer_id=c.id) }}" class="btn btn-sm btn-outline-secondary mb-2">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </a>
+                        {% if custom_values.get(c.id) %}
+                        <div class="small text-start mb-2">
+                            {% for label, value in custom_values[c.id] %}<div><span class="text-muted">{{ label }}:</span> {{ value }}</div>{% endfor %}
+                        </div>
+                        {% endif %}
+                        {% if custom_input_fields %}
+                        <button class="btn btn-sm btn-outline-secondary mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#custom-fields-customer-{{ c.id }}">Edit custom fields</button>
+                        {% endif %}
+                        <a href="{{ url_for('masters.customer_pricing', customer_id=c.id) }}" class="btn btn-sm btn-outline-primary" title="Custom Pricing">
+                            <i class="fa-solid fa-tags"></i> Pricing
+                        </a>
+                        {% if current_user.is_admin %}
+                        <form method="POST" action="{{ url_for('masters.toggle_customer_active', customer_id=c.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm {{ 'btn-outline-success' if not c.is_active else 'btn-outline-danger' }}" title="{{ 'Restore' if not c.is_active else 'Remove' }}" onclick="return confirm('{{ 'Restore' if not c.is_active else 'Remove' }} this customer? Existing accounting history will be preserved.');">
+                                <i class="fa-solid {{ 'fa-rotate-left' if not c.is_active else 'fa-box-archive' }}"></i>
+                                {{ 'Restore' if not c.is_active else 'Remove' }}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% if custom_input_fields %}
+                <tr class="collapse search-detail-row" id="custom-fields-customer-{{ c.id }}">
+                    <td colspan="7">
+                        <form method="POST" action="{{ url_for('masters.update_record_custom_fields', entity_type='customer', record_id=c.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% set custom_values = custom_input_values.get(c.id, {}) %}
+                            {% include "partials/custom_fields.html" %}
+                            <button class="btn btn-sm btn-tally mt-3" type="submit">Save custom fields</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endif %}
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No customers registered yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

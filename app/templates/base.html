@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+{% set authed = current_user.is_authenticated %}
+<html lang="en" data-bs-theme="{{ 'light' if authed else 'dark' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="{{ ribbon_color if authed else '#1e293b' }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Khata Desk">
+    <link rel="manifest" href="{{ url_for('manifest') }}">
+    <link rel="icon" href="{{ url_for('favicon') }}" type="image/x-icon">
+    <link rel="apple-touch-icon" href="{{ url_for('app_icon') }}">
+    <title>{% block title %}Khata Desk{% endblock %}</title>
+
+    <!-- Type: Geist (UI), Geist Mono (figures), Instrument Serif (display) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/khata.css') }}">
+    {% if authed %}
+    <script>
+        /* apply saved light/dark mode before first paint */
+        try { var m = localStorage.getItem('kd-mode'); if (m === 'dark' || m === 'light') document.documentElement.setAttribute('data-bs-theme', m); } catch (e) {}
+    </script>
+    {% endif %}
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{{ '' if authed else 'kd-auth' }}" data-theme="{{ company_theme }}" data-animations="{{ 'on' if animations_enabled else 'off' }}" style="--company-ribbon: {{ ribbon_color }}; --company-background: {{ background_color }};">
+    <canvas id="kd-aurora" aria-hidden="true"></canvas>
+    <canvas id="kd-spark" aria-hidden="true"></canvas>
+    <div class="kd-veil" aria-hidden="true"></div>
+
+{% if authed %}
+    <div class="kd-shell">
+        <!-- ============ Sidebar ============ -->
+        <aside class="kd-sidebar" aria-label="Primary">
+            <a href="{{ url_for('dashboard.index') }}" class="kd-brand">
+                <img src="{{ url_for('app_icon') }}" alt="">
+                <span class="kd-brand-name">Khata <em>Desk</em></span>
+            </a>
+
+            <nav class="kd-nav">
+                <div class="kd-nav-label">Overview</div>
+                <a class="kd-link {{ 'active' if request.endpoint == 'dashboard.index' }}" href="{{ url_for('dashboard.index') }}"
+                   data-cmd-group="Go to" data-cmd-label="Dashboard" data-cmd-icon="fa-solid fa-chart-pie">
+                    <i class="fa-solid fa-chart-pie"></i><span>Dashboard</span>
+                </a>
+
+                <div class="kd-nav-label">Books</div>
+                <a class="kd-link {{ 'active' if 'masters.customers' in request.endpoint or 'masters.suppliers' in request.endpoint or 'customer' in request.endpoint or 'supplier' in request.endpoint }}" href="{{ url_for('masters.customers') }}"
+                   data-cmd-group="Go to" data-cmd-label="Parties" data-cmd-icon="fa-solid fa-users" data-cmd-hint="Customers &amp; suppliers">
+                    <i class="fa-solid fa-users"></i><span>Parties</span>
+                </a>
+                <a class="kd-link {{ 'active' if 'masters.items' in request.endpoint or 'masters.create_item' in request.endpoint or 'masters.edit_item' in request.endpoint }}" href="{{ url_for('masters.items') }}"
+                   data-cmd-group="Go to" data-cmd-label="Products" data-cmd-icon="fa-solid fa-boxes-stacked" data-cmd-hint="Stock items">
+                    <i class="fa-solid fa-boxes-stacked"></i><span>Products</span>
+                </a>
+                <a class="kd-link {{ 'active' if 'vouchers' in request.endpoint }}" href="{{ url_for('vouchers.index') }}"
+                   data-cmd-group="Go to" data-cmd-label="Vouchers &amp; Invoices" data-cmd-icon="fa-solid fa-file-invoice-dollar">
+                    <i class="fa-solid fa-file-invoice-dollar"></i><span>Vouchers &amp; Invoices</span>
+                </a>
+
+                {% if current_user.is_admin %}
+                <div class="kd-nav-label">Reports</div>
+                <a class="kd-link {{ 'active' if 'reports.trial' in request.endpoint }}" href="{{ url_for('reports.trial_balance') }}"
+                   data-cmd-group="Go to" data-cmd-label="Trial Balance" data-cmd-icon="fa-solid fa-scale-balanced">
+                    <i class="fa-solid fa-scale-balanced"></i><span>Trial Balance</span>
+                </a>
+                <a class="kd-link {{ 'active' if 'reports.profit' in request.endpoint }}" href="{{ url_for('reports.profit_and_loss') }}"
+                   data-cmd-group="Go to" data-cmd-label="Profit &amp; Loss" data-cmd-icon="fa-solid fa-chart-line">
+                    <i class="fa-solid fa-chart-line"></i><span>Profit &amp; Loss</span>
+                </a>
+                <a class="kd-link {{ 'active' if 'reports.stock' in request.endpoint }}" href="{{ url_for('reports.stock_summary') }}"
+                   data-cmd-group="Go to" data-cmd-label="Stock Summary" data-cmd-icon="fa-solid fa-warehouse">
+                    <i class="fa-solid fa-warehouse"></i><span>Stock Summary</span>
+                </a>
+                <a class="kd-link {{ 'active' if 'reports.day' in request.endpoint }}" href="{{ url_for('reports.day_book') }}"
+                   data-cmd-group="Go to" data-cmd-label="Day Book" data-cmd-icon="fa-solid fa-book">
+                    <i class="fa-solid fa-book"></i><span>Day Book</span>
+                </a>
+
+                <div class="kd-nav-label">Administration</div>
+                <a class="kd-link {{ 'active' if 'admin' in request.endpoint }}" href="{{ url_for('admin.users') }}"
+                   data-cmd-group="Go to" data-cmd-label="Admin &middot; Users" data-cmd-icon="fa-solid fa-users-gear">
+                    <i class="fa-solid fa-users-gear"></i><span>Admin</span>
+                </a>
+                <a class="kd-link {{ 'active' if 'settings' in request.endpoint }}" href="{{ url_for('settings.index') }}"
+                   data-cmd-group="Go to" data-cmd-label="Settings &amp; Customization" data-cmd-icon="fa-solid fa-sliders">
+                    <i class="fa-solid fa-sliders"></i><span>Settings</span>
+                </a>
+                {% if app_mode == 'local' %}
+                <a class="kd-link {{ 'active' if 'connections' in request.endpoint }}" href="{{ url_for('connections.index') }}"
+                   data-cmd-group="Go to" data-cmd-label="Database Connections" data-cmd-icon="fa-solid fa-database">
+                    <i class="fa-solid fa-database"></i><span>Connections</span>
+                </a>
+                {% endif %}
+                {% endif %}
+            </nav>
+
+            <div class="kd-side-foot">
+                <button class="kd-collapse-btn" id="kd-collapse" type="button" aria-label="Collapse sidebar">
+                    <i class="fa-solid fa-angles-left"></i><span>Collapse</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ============ Main ============ -->
+        <div class="kd-main-wrap">
+            <header class="kd-topbar">
+                <button class="kd-icon-btn kd-menu-btn" id="kd-menu" type="button" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+                <button class="kd-search" type="button" data-open-cmdk aria-label="Search and jump to">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Search or jump to&hellip;</span>
+                    <kbd class="kd-kbd">Ctrl K</kbd>
+                </button>
+                <div class="kd-spacer"></div>
+
+                {% if company %}
+                <div class="kd-chip" title="{{ company.name }}">
+                    {% if company.settings and company.settings.logo_data %}
+                    <img src="{{ url_for('settings.logo') }}" alt="">
+                    {% else %}
+                    <i class="fa-solid fa-building" style="color:var(--kd-accent)"></i>
+                    {% endif %}
+                    <span class="kd-company-name">{{ company.name }}</span>
+                    <span class="kd-fy">FY 2026-27</span>
+                </div>
+                {% endif %}
+
+                <button class="kd-icon-btn" id="kd-mode" type="button" aria-label="Toggle light or dark mode" title="Light / dark"><i id="kd-mode-ico" class="fa-solid fa-moon"></i></button>
+
+                <div class="dropdown">
+                    <button class="kd-avatar" type="button" data-bs-toggle="dropdown" aria-label="Account menu">{{ (current_user.full_name or current_user.username or 'U')[:1]|upper }}</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li class="px-3 py-2">
+                            <div class="fw-semibold">{{ current_user.full_name }}</div>
+                            <div class="small text-muted">{{ 'Administrator' if current_user.is_admin else 'Team member' }}</div>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><button class="dropdown-item" type="button" id="kd-density"><i class="fa-solid fa-table-list me-2"></i>Compact density <span class="float-end small text-muted" id="kd-density-state">Off</span></button></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}" data-no-transition><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Sign out</a></li>
+                    </ul>
+                </div>
+            </header>
+
+            <main class="kd-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+{% else %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div style="position:fixed;top:1rem;left:50%;transform:translateX(-50%);z-index:2100;width:min(520px,calc(100vw - 2rem))">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+{% endif %}
+
+{% block content %}{% endblock %}
+
+{% if authed %}
+            </main>
+
+            <footer class="kd-footer">
+                <span>Khata Desk &copy; 2026</span>
+                <span class="d-none d-md-inline"><kbd class="kd-kbd">Ctrl K</kbd> search &nbsp;&middot;&nbsp; <kbd class="kd-kbd">/</kbd> quick jump</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Quick actions (feed the command palette) -->
+    <div hidden>
+        <a href="{{ url_for('vouchers.create_sales') }}" data-cmd-group="Create" data-cmd-label="New sales invoice" data-cmd-icon="fa-solid fa-file-circle-plus" data-cmd-hint="Voucher"></a>
+        <a href="{{ url_for('masters.create_customer') }}" data-cmd-group="Create" data-cmd-label="Add customer" data-cmd-icon="fa-solid fa-user-plus" data-cmd-hint="Party"></a>
+        <a href="{{ url_for('masters.create_supplier') }}" data-cmd-group="Create" data-cmd-label="Add supplier" data-cmd-icon="fa-solid fa-truck-field" data-cmd-hint="Party"></a>
+        <a href="{{ url_for('masters.create_item') }}" data-cmd-group="Create" data-cmd-label="Add product" data-cmd-icon="fa-solid fa-box-open" data-cmd-hint="Stock item"></a>
+    </div>
+
+    <!-- Command palette -->
+    <div class="kd-cmdk" id="kd-cmdk" role="dialog" aria-modal="true" aria-label="Command palette">
+        <div class="kd-cmdk-bg"></div>
+        <div class="kd-cmdk-box">
+            <div class="kd-cmdk-input"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Type a page or action…" autocomplete="off" spellcheck="false"><kbd class="kd-kbd">Esc</kbd></div>
+            <div class="kd-cmdk-list"></div>
+            <div class="kd-cmdk-foot"><span><kbd class="kd-kbd">&uarr;</kbd> <kbd class="kd-kbd">&darr;</kbd> navigate</span><span><kbd class="kd-kbd">&crarr;</kbd> open</span></div>
+        </div>
+    </div>
+    <!-- Mobile Bottom Navigation Bar (Smartphones) -->
+    <nav class="kd-mobile-nav" aria-label="Mobile Navigation">
+        <a href="{{ url_for('dashboard.index') }}" class="kd-mobile-item {{ 'active' if request.endpoint == 'dashboard.index' }}">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Home</span>
+        </a>
+        <a href="{{ url_for('masters.customers') }}" class="kd-mobile-item {{ 'active' if 'masters.customers' in request.endpoint or 'customer' in request.endpoint or 'supplier' in request.endpoint }}">
+            <i class="fa-solid fa-users"></i>
+            <span>Parties</span>
+        </a>
+        <a href="{{ url_for('masters.items') }}" class="kd-mobile-item {{ 'active' if 'masters.items' in request.endpoint or 'masters.create_item' in request.endpoint or 'masters.edit_item' in request.endpoint }}">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Products</span>
+        </a>
+        <a href="{{ url_for('vouchers.index') }}" class="kd-mobile-item {{ 'active' if 'vouchers' in request.endpoint }}">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+            <span>Invoices</span>
+        </a>
+        <button type="button" class="kd-mobile-item" id="kd-mobile-menu-trigger" aria-label="More Menu">
+            <i class="fa-solid fa-bars"></i>
+            <span>Menu</span>
+        </button>
+    </nav>
+{% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='vendor/gsap.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/ScrollTrigger.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/lenis.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/khata.js') }}"></script>
+    <script>
+        // Register Service Worker for PWA / Mobile app caching
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function (e) {
+                    console.debug('ServiceWorker registration skipped:', e);
+                });
+            });
+        }
+        // Wire up mobile menu button
+        var mobileMenuTrigger = document.getElementById('kd-mobile-menu-trigger');
+        if (mobileMenuTrigger) {
+            mobileMenuTrigger.addEventListener('click', function(e) {
+                e.stopPropagation();
+                document.body.classList.toggle('kd-open');
+            });
+        }
+        // Sync license activation into Android phone native storage
+        if (window.AndroidBridge && window.AndroidBridge.saveActivation) {
+            try {
+                var getCookieVal = function(name) {
+                    var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+                    return m ? decodeURIComponent(m[1]) : null;
+                };
+                var actToken = getCookieVal('khata_activation_token');
+                var actKey = getCookieVal('khata_license_key');
+                var actLicId = getCookieVal('khata_license_id') || '';
+                if (actToken && actKey) {
+                    window.AndroidBridge.saveActivation(actKey, actToken, actLicId);
+                }
+            } catch (e) {
+                console.debug('Android activation sync error:', e);
+            }
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

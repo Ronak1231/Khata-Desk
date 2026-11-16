@@ -1,0 +1,21 @@
+Flask==3.1.1
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-WTF==1.2.2
+Flask-Migrate==4.1.0
+SQLAlchemy==2.0.36
+Werkzeug==3.1.3
+bcrypt==4.2.1
+reportlab==4.4.0
+openpyxl==3.1.5
+num2words==0.5.14
+python-dateutil==2.9.0
+Pillow==11.1.0
+requests>=2.31,<3.0
+gunicorn>=23.0,<24.0
+psycopg[binary]>=3.2,<4.0
+cryptography>=42,<48
+phonenumbers>=8.13,<10
+pycountry>=24.6,<27
+waitress>=3.0,<4.0
+pywebview>=5.4,<7.0; platform_system == "Windows"

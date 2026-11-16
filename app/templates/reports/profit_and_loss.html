@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Profit & Loss Statement - Khata Desk{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        @page { size: A4 portrait; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="fa-solid fa-chart-line me-2 text-primary"></i>Profit & Loss Account</h4>
+        <p class="text-muted small mb-0">{{ company.name }} | {{ period_start.strftime('%d-%b-%Y') }} to {{ period_end.strftime('%d-%b-%Y') }}</p>
+    </div>
+    <div>
+        <button onclick="window.print()" class="btn btn-outline-secondary no-print"><i class="fa-solid fa-print me-1"></i> Print</button>
+    </div>
+</div>
+
+{% include "partials/report_period_filter.html" %}
+
+<div class="row g-4">
+    <!-- Expenses Side -->
+    <div class="col-md-6">
+        <div class="card-custom">
+            <div class="card-header-custom bg-danger-subtle text-danger">
+                Expenses
+            </div>
+            <div class="table-responsive">
+                <table class="table tally-table">
+                    <thead>
+                        <tr>
+                            <th>Particulars</th>
+                            <th class="text-end">Amount (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in pnl.expenses %}
+                        <tr>
+                            <td>{{ e.ledger }}</td>
+                            <td class="amount-col">{{ e.amount | format_currency }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="2" class="text-muted text-center py-3">No expenses recorded</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light font-medium">
+                            <td class="fw-bold">Total Expenses</td>
+                            <td class="amount-col text-danger">{{ pnl.total_expense | format_currency }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Income Side -->
+    <div class="col-md-6">
+        <div class="card-custom">
+            <div class="card-header-custom bg-success-subtle text-success">
+                Income / Revenue
+            </div>
+            <div class="table-responsive">
+                <table class="table tally-table">
+                    <thead>
+                        <tr>
+                            <th>Particulars</th>
+                            <th class="text-end">Amount (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in pnl.incomes %}
+                        <tr>
+                            <td>{{ i.ledger }}</td>
+                            <td class="amount-col">{{ i.amount | format_currency }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="2" class="text-muted text-center py-3">No income recorded</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light font-medium">
+                            <td class="fw-bold">Total Income</td>
+                            <td class="amount-col text-success">{{ pnl.total_income | format_currency }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card-custom p-4 bg-light border-primary mt-3">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0">{{ 'Net Profit' if pnl.net_profit >= 0 else 'Net Loss' }} for the Period</h5>
+            <span class="text-muted small">Total income minus total expenses</span>
+        </div>
+        <div class="fs-4 fw-bold text-primary">
+            {{ pnl.net_profit | format_currency }}
+        </div>
+    </div>
+</div>
+{% endblock %}

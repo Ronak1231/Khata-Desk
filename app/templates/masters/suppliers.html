@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Suppliers - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="fa-solid fa-truck-field me-2 text-primary"></i>Supplier Directory (Creditors)</h4>
+        <p class="text-muted small mb-0">Manage vendor profiles & purchase ledgers</p>
+    </div>
+    <div>
+        <a href="{{ url_for('masters.create_supplier') }}" class="btn btn-tally">
+            <i class="fa-solid fa-plus me-1"></i> Add Supplier
+        </a>
+    </div>
+</div>
+
+{% set search_id = 'supplier-search' %}
+{% set search_target = 'supplier-rows' %}
+{% set search_placeholder = 'Search suppliers by name, GSTIN, phone, email, or address...' %}
+{% include "partials/table_search.html" %}
+
+<div class="card-custom">
+    <div class="table-responsive">
+        <table class="table tally-table align-middle">
+            <thead>
+                <tr>
+                    <th>Supplier Name</th>
+                    <th>GSTIN</th>
+                    <th>State</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                    {% if current_user.is_admin %}<th class="text-end">Actions</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody id="supplier-rows">
+                {% for s in suppliers %}
+                <tr class="searchable-row">
+                    <td class="fw-bold text-dark">
+                        {{ s.name }}
+                        {% if not s.is_active %}<span class="badge text-bg-secondary ms-1">Removed</span>{% endif %}
+                    </td>
+                    <td><span class="badge bg-secondary-subtle text-secondary">{{ s.gstin or 'N/A' }}</span></td>
+                    <td>{{ s.state or 'Maharashtra' }} (Code: {{ s.state_code or '27' }})</td>
+                    <td>{{ s.phone or '-' }}</td>
+                    <td>{{ s.email or '-' }}</td>
+                    <td class="small text-muted">{{ s.address or '-' }}</td>
+                    {% if current_user.is_admin %}
+                    <td class="text-end">
+                        <form method="POST" action="{{ url_for('masters.toggle_supplier_active', supplier_id=s.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm {{ 'btn-outline-success' if not s.is_active else 'btn-outline-danger' }}" onclick="return confirm('{{ 'Restore' if not s.is_active else 'Remove' }} this supplier? Existing accounting history will be preserved.');">
+                                <i class="fa-solid {{ 'fa-rotate-left' if not s.is_active else 'fa-box-archive' }}"></i>
+                                {{ 'Restore' if not s.is_active else 'Remove' }}
+                            </button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="{{ 7 if current_user.is_admin else 6 }}" class="text-center py-4 text-muted">No suppliers registered yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+venv/
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+instance/
+license_api/instance/
+.env
+client_secret*.json
+.idea/
+.vscode/
+
+# Android
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release.keystore
+*.keystore
+build_output/

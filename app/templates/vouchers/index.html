@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Vouchers & Invoices - Khata Desk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1"><i class="fa-solid fa-file-invoice-dollar me-2 text-primary"></i>Vouchers & Invoices Register</h4>
+        <p class="text-muted small mb-0">All posted financial transactions and billing records</p>
+    </div>
+    <div>
+        <a href="{{ url_for('vouchers.create_sales') }}" class="btn btn-tally">
+            <i class="fa-solid fa-plus me-1"></i> New Sales Invoice
+        </a>
+    </div>
+</div>
+
+{% include "partials/report_period_filter.html" %}
+{% set search_id = 'voucher-search' %}
+{% set search_target = 'voucher-rows' %}
+{% set search_placeholder = 'Search vouchers by number, party, type, creator, or amount...' %}
+{% include "partials/table_search.html" %}
+
+<div class="card-custom">
+    <div class="table-responsive">
+        <table class="table tally-table align-middle">
+            <thead>
+                <tr>
+                    <th>Voucher No</th>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Party / Ledger</th>
+                    {% if current_user.is_admin %}<th>Created By</th>{% endif %}
+                    <th class="text-end">Taxable Value</th>
+                    <th class="text-end">Tax Amount</th>
+                    <th class="text-end">Total Bill Amount</th>
+                    <th class="text-center">PDF</th>
+                    <th class="text-center">Action</th>
+                </tr>
+            </thead>
+            <tbody id="voucher-rows">
+                {% for v in vouchers %}
+                <tr class="searchable-row">
+                    <td class="fw-bold text-primary">{{ v.voucher_number }}</td>
+                    <td>{{ v.date.strftime('%d-%b-%Y') }}</td>
+                    <td>
+                        <span class="badge bg-success-subtle text-success border border-success">{{ v.voucher_type }}</span>
+                        {% if v.status == 'Cancelled' %}<span class="badge text-bg-secondary">Cancelled</span>{% endif %}
+                    </td>
+                    <td class="fw-medium">{{ v.party_ledger.name if v.party_ledger else 'Cash' }}</td>
+                    {% if current_user.is_admin %}<td>{{ v.creator.full_name if v.creator else '—' }}</td>{% endif %}
+                    <td class="amount-col">{{ v.subtotal | format_currency }}</td>
+                    <td class="amount-col text-muted">{{ v.tax_amount | format_currency }}</td>
+                    <td class="amount-col text-dark fs-6">{{ v.total_amount | format_currency }}</td>
+                    <td class="text-center">
+                        {% if v.status == 'Posted' %}
+                            <a href="{{ url_for('vouchers.download_pdf', voucher_id=v.id) }}" class="btn btn-sm btn-outline-danger" title="Download Tax Invoice PDF">
+                                <i class="fa-solid fa-file-pdf me-1"></i> PDF
+                            </a>
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td class="text-center">
+                        <a href="{{ url_for('vouchers.detail', voucher_id=v.id) }}" class="btn btn-sm btn-light border">
+                            <i class="fa-solid fa-eye"></i> View
+                        </a>
+                        {% if current_user.is_admin and v.voucher_type == 'Sales' and v.status == 'Posted' %}
+                        <a href="{{ url_for('vouchers.edit_sales', voucher_id=v.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </a>
+                        <form method="POST" action="{{ url_for('vouchers.cancel_sales', voucher_id=v.id) }}" class="d-inline" onsubmit="return confirm('Cancel this invoice? Its record will remain for audit and accounting history.');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="fa-solid fa-ban"></i> Cancel
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="{{ 10 if current_user.is_admin else 9 }}" class="text-center py-4 text-muted">No vouchers posted yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
