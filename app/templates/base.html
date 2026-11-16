@@ -248,23 +248,6 @@
                 document.body.classList.toggle('kd-open');
             });
         }
-        // Sync license activation into Android phone native storage
-        if (window.AndroidBridge && window.AndroidBridge.saveActivation) {
-            try {
-                var getCookieVal = function(name) {
-                    var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
-                    return m ? decodeURIComponent(m[1]) : null;
-                };
-                var actToken = getCookieVal('khata_activation_token');
-                var actKey = getCookieVal('khata_license_key');
-                var actLicId = getCookieVal('khata_license_id') || '';
-                if (actToken && actKey) {
-                    window.AndroidBridge.saveActivation(actKey, actToken, actLicId);
-                }
-            } catch (e) {
-                console.debug('Android activation sync error:', e);
-            }
-        }
     </script>
     {% block extra_js %}{% endblock %}
 </body>

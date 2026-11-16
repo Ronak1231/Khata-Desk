@@ -508,6 +508,38 @@ class ActivationSessionTests(unittest.TestCase):
             self.assertEqual(browser_session['activation_token'], 'signed-device-token')
             self.assertEqual(browser_session['device_fingerprint'], fingerprint)
 
+    def test_activation_cookies_are_secure_and_http_only_in_production(self):
+        app = create_app('production', {
+            'APP_ENV': 'production',
+            'APP_MODE': 'cloud',
+            'TESTING': True,
+            'SECRET_KEY': 'secure-activation-cookie-test-secret',
+            'SQLALCHEMY_DATABASE_URI': 'sqlite://',
+            'SESSION_COOKIE_SECURE': True,
+            'WTF_CSRF_ENABLED': False,
+        })
+        client = app.test_client()
+        with patch('app.routes.auth.activate', return_value={
+            'license_id': 45,
+            'edition': 'cloud',
+            'activation_token': 'signed-device-token',
+        }), patch('app.routes.auth.registration_status', return_value={
+            'registration_open': False,
+        }):
+            response = client.post('/auth/activate', data={
+                'license_key': 'one-time-license-key',
+            })
+
+        cookies = response.headers.getlist('Set-Cookie')
+        for cookie_name in (
+            'khata_activation_token',
+            'khata_license_key',
+            'khata_license_id',
+        ):
+            cookie_header = next(cookie for cookie in cookies if cookie.startswith(cookie_name + '='))
+            self.assertIn('Secure', cookie_header)
+            self.assertIn('HttpOnly', cookie_header)
+
     def test_local_executable_recovers_activation_after_browser_session_is_cleared(self):
         with TemporaryDirectory() as data_dir:
             app = create_app('local', {

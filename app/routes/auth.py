@@ -165,7 +165,13 @@ def register():
                 'khata_license_id',
                 'khata_device_fingerprint',
             ):
-                response.delete_cookie(cookie_name, path='/')
+                response.delete_cookie(
+                    cookie_name,
+                    path='/',
+                    secure=current_app.config.get('SESSION_COOKIE_SECURE', False),
+                    httponly=True,
+                    samesite='Lax',
+                )
             return response
         flash(str(error), 'danger')
         return redirect(url_for('auth.login'))
@@ -223,13 +229,19 @@ def activate_license():
             response = make_response(redirect(redirect_target))
             token = activation_result.get('activation_token', '')
             lic_id = str(activation_result.get('license_id', ''))
-            response.set_cookie('khata_activation_token', token, max_age=315360000, httponly=False, samesite='Lax')
-            response.set_cookie('khata_license_key', entered_key, max_age=315360000, httponly=False, samesite='Lax')
-            response.set_cookie('khata_license_id', lic_id, max_age=315360000, httponly=False, samesite='Lax')
+            cookie_options = {
+                'max_age': 315360000,
+                'httponly': True,
+                'secure': current_app.config.get('SESSION_COOKIE_SECURE', False),
+                'samesite': 'Lax',
+            }
+            response.set_cookie('khata_activation_token', token, **cookie_options)
+            response.set_cookie('khata_license_key', entered_key, **cookie_options)
+            response.set_cookie('khata_license_id', lic_id, **cookie_options)
             if fingerprint:
-                response.set_cookie('khata_device_fingerprint', fingerprint, max_age=315360000, httponly=False, samesite='Lax')
+                response.set_cookie('khata_device_fingerprint', fingerprint, **cookie_options)
             if is_mobile:
-                response.set_cookie('khata_is_android', '1', max_age=315360000, httponly=False, samesite='Lax')
+                response.set_cookie('khata_is_android', '1', **cookie_options)
             return response
         except LicenseServiceError as error:
             flash(str(error), 'danger')
