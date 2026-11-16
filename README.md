@@ -61,7 +61,7 @@ Khata Desk is a professional, fully-functional Python-based Accounting and Inven
 
 ## 🧪 Free Demo Deployment (Neon + Render)
 
-The app's `render.yaml` sets `APP_MODE=demo`. Visitors can start a private demo without creating an account, password, license, activation, Google login, or license-service API key. Each browser gets its own workspace. Demo sessions expire after 24 hours and their database records are purged during subsequent site requests. When the site is idle, expired rows may remain stored until the next request, but expired workspaces cannot be used.
+The app's `render.yaml` sets `APP_MODE=demo`. Visitors sign in with the demo admin ID `admin` and password `Admin@123`; no signup, activation, Google login, or license-service API key is needed. Each browser gets its own workspace. Demo sessions expire after 24 hours and their database records are purged during subsequent site requests. When the site is idle, expired rows may remain stored until the next request, but expired workspaces cannot be used.
 
 1. Create a Neon **Free** PostgreSQL project and copy its pooled connection string. Treat it as a secret.
 2. Push this repository to a Git provider. In Render, choose **New → Web Service** and connect the repository; a Blueprint is not required.
@@ -76,7 +76,7 @@ The app's `render.yaml` sets `APP_MODE=demo`. Visitors can start a private demo 
    - `SECRET_KEY`: a private random value (for example, generate one locally with `python -c "import secrets; print(secrets.token_hex(32))"`)
    - `APP_ENV`: `production`
    - `APP_MODE`: `demo`
-5. Deploy and wait for the service health check. Visit the generated `https://<service-name>.onrender.com/auth/login` URL and choose **Start free demo**. `/health` should return `{"status":"ok"}`.
+5. Deploy and wait for the service health check. Visit the generated `https://<service-name>.onrender.com/auth/login` URL and sign in with the demo credentials shown on the page. `/health` should return `{"status":"ok"}`.
 
 No separate Vercel frontend is needed for this Flask server-rendered app. Deploying a Vercel frontend would mean building and maintaining a separate frontend/API integration. Neon and Render free plans have usage limits, and Render free services can sleep when idle; this setup is a no-cost demo, not an uptime or capacity guarantee. Do not commit the Neon URL or add a paid plan if you intend to stay on free tiers.
 

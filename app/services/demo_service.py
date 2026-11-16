@@ -26,7 +26,7 @@ def create_demo_workspace():
     user = User(
         username=f'demo_{license_id}',
         email=f'demo+{license_id}@example.invalid',
-        full_name='Demo User',
+        full_name='Demo Administrator',
         license_id=license_id,
         is_admin=True,
         is_active=True,

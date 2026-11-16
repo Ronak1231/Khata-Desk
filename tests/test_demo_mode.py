@@ -17,6 +17,8 @@ class DemoModeTests(unittest.TestCase):
             'SQLALCHEMY_DATABASE_URI': 'sqlite://',
             'SESSION_COOKIE_SECURE': False,
             'WTF_CSRF_ENABLED': False,
+            'DEMO_LOGIN_ID': 'admin',
+            'DEMO_LOGIN_PASSWORD': 'Admin@123',
         })
         self.client = self.app.test_client()
 
@@ -25,25 +27,46 @@ class DemoModeTests(unittest.TestCase):
             db.session.remove()
             db.drop_all()
 
-    def test_demo_login_needs_no_license_service(self):
+    @staticmethod
+    def _login(client):
+        return client.post('/auth/demo', data={
+            'username': 'admin',
+            'password': 'Admin@123',
+        })
+
+    def test_demo_login_uses_displayed_credentials_without_license_service(self):
         login_page = self.client.get('/auth/login')
         with patch(
             'app.services.license_client.api_request',
             side_effect=AssertionError('demo login must not call the license service'),
         ):
-            response = self.client.post('/auth/demo')
+            response = self._login(self.client)
             dashboard = self.client.get('/')
 
         self.assertEqual(login_page.status_code, 200)
-        self.assertIn(b'Start free demo', login_page.data)
-        self.assertNotIn(b'Email address', login_page.data)
+        self.assertIn(b'Demo access', login_page.data)
+        self.assertIn(b'admin', login_page.data)
+        self.assertIn(b'Admin@123', login_page.data)
+        self.assertIn(b'Sign in to demo', login_page.data)
+        self.assertIn(b'kd-auth-orbit', login_page.data)
+        self.assertNotIn(b'24 hours', login_page.data)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(dashboard.status_code, 200)
 
+    def test_invalid_demo_credentials_do_not_create_a_workspace(self):
+        response = self.client.post('/auth/demo', data={
+            'username': 'admin',
+            'password': 'wrong-password',
+        })
+
+        self.assertEqual(response.status_code, 302)
+        with self.app.app_context():
+            self.assertEqual(DemoWorkspace.query.count(), 0)
+
     def test_each_browser_gets_a_separate_company(self):
         other_client = self.app.test_client()
-        self.client.post('/auth/demo')
-        other_client.post('/auth/demo')
+        self._login(self.client)
+        self._login(other_client)
 
         with self.app.app_context():
             workspaces = DemoWorkspace.query.order_by(DemoWorkspace.license_id).all()
@@ -59,7 +82,7 @@ class DemoModeTests(unittest.TestCase):
             )
 
     def test_expired_demo_workspace_and_company_data_are_removed(self):
-        self.client.post('/auth/demo')
+        self._login(self.client)
         with self.client.session_transaction() as browser_session:
             license_id = browser_session['demo_workspace_id']
 

@@ -1,5 +1,14 @@
 <section class="kd-auth-hero">
     <a class="kd-auth-brand" href="#"><img src="{{ url_for('app_icon') }}" alt=""><span>Khata Desk</span></a>
+    <div class="kd-auth-orbit" aria-hidden="true">
+        <span class="kd-auth-orbit__ring kd-auth-orbit__ring--wide"></span>
+        <span class="kd-auth-orbit__ring kd-auth-orbit__ring--tall"></span>
+        <span class="kd-auth-orbit__ring kd-auth-orbit__ring--inner"></span>
+        <span class="kd-auth-orbit__core"><i class="fa-solid fa-book-open"></i></span>
+        <span class="kd-auth-orbit__particle kd-auth-orbit__particle--one"></span>
+        <span class="kd-auth-orbit__particle kd-auth-orbit__particle--two"></span>
+        <span class="kd-auth-orbit__particle kd-auth-orbit__particle--three"></span>
+    </div>
     <div>
         <h1 class="kd-auth-headline" data-split>Books that <em>balance</em> themselves.</h1>
         <p class="kd-auth-sub" data-fade>Double-entry accounting, GST-ready invoices and live stock &mdash; built for the speed of a keyboard and the clarity of a good ledger.</p>
@@ -14,7 +23,9 @@
 (function () {
     function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
     ready(function () {
-        if (document.body.getAttribute('data-animations') === 'off' || !window.gsap || !window.KD) return;
+        if (document.body.getAttribute('data-animations') === 'off' ||
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+                !window.gsap || !window.KD) return;
         var h = document.querySelector('[data-split]');
         if (h) {
             var em = h.querySelector('em'), emText = em ? em.textContent : '';

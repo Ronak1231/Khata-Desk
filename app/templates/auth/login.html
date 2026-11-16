@@ -8,20 +8,30 @@
     <section class="kd-auth-panel">
         <div class="card-custom kd-auth-card">
             <div class="mb-4">
-                <h4 class="mb-1">{% if is_demo %}Try Khata Desk{% else %}Welcome back{% endif %}</h4>
+                <h4 class="mb-1">{% if is_demo %}Demo sign in{% else %}Welcome back{% endif %}</h4>
                 <p class="text-muted small mb-0">
-                    {% if is_demo %}No account, password, activation, or API key needed.{% else %}Sign in with your email and password.{% endif %}
+                    {% if is_demo %}Use the demo admin credentials below to explore Khata Desk.{% else %}Sign in with your email and password.{% endif %}
                 </p>
             </div>
             {% if is_demo %}
-            <div class="alert alert-info small" role="status">
-                Your demo workspace is private to this browser. It expires after 24 hours and is cleared on the next site visit.
+            <div class="kd-demo-credentials" role="note" aria-label="Demo login credentials">
+                <div class="kd-demo-credentials-title">Demo access</div>
+                <div><span>Admin ID</span><code>{{ demo_login_id }}</code></div>
+                <div><span>Password</span><code>{{ demo_login_password }}</code></div>
             </div>
             <form method="POST" action="{{ url_for('auth.demo_login') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+                <div class="mb-3">
+                    <label class="form-label" for="username">Admin ID</label>
+                    <input type="text" name="username" id="username" class="form-control" value="{{ demo_login_id }}" autocomplete="username" required autofocus>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" name="password" id="password" class="form-control" autocomplete="current-password" required>
+                </div>
                 <button type="submit" class="btn btn-tally w-100 py-2">
-                    Start free demo <i class="fa-solid fa-arrow-right ms-2"></i>
+                    Sign in to demo <i class="fa-solid fa-arrow-right ms-2"></i>
                 </button>
             </form>
             {% else %}

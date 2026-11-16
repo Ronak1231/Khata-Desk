@@ -52,6 +52,8 @@ def login():
         is_mobile=is_mobile,
         is_cloud=current_app.config.get('APP_MODE') == 'cloud' and not is_mobile,
         is_demo=is_demo,
+        demo_login_id=current_app.config.get('DEMO_LOGIN_ID', 'admin'),
+        demo_login_password=current_app.config.get('DEMO_LOGIN_PASSWORD', 'Admin@123'),
     )
 
 
@@ -81,6 +83,17 @@ def demo_login():
         return redirect(url_for('auth.login'))
     if current_user.is_authenticated:
         return redirect(url_for('dashboard.index'))
+
+    demo_login_id = current_app.config.get('DEMO_LOGIN_ID', 'admin')
+    demo_login_password = current_app.config.get('DEMO_LOGIN_PASSWORD', 'Admin@123')
+    supplied_login_id = request.form.get('username', '').strip()
+    supplied_password = request.form.get('password', '')
+    if not (
+        secrets.compare_digest(supplied_login_id.encode('utf-8'), demo_login_id.encode('utf-8'))
+        and secrets.compare_digest(supplied_password.encode('utf-8'), demo_login_password.encode('utf-8'))
+    ):
+        flash('Use the demo admin ID and password shown above.', 'danger')
+        return redirect(url_for('auth.login', next=request.form.get('next', '')))
 
     from app.services.demo_service import create_demo_workspace
 

@@ -27,6 +27,8 @@ class Config:
     ).rstrip('/')
     APP_ENV = os.environ.get('APP_ENV', 'development')
     APP_MODE = os.environ.get('APP_MODE', 'development')
+    DEMO_LOGIN_ID = os.environ.get('DEMO_LOGIN_ID', 'admin')
+    DEMO_LOGIN_PASSWORD = os.environ.get('DEMO_LOGIN_PASSWORD', 'Admin@123')
     LICENSE_CONFIG_PATH = os.path.join(DATA_DIR, 'license.json')
 
     # Database

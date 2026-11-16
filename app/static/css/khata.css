@@ -498,6 +498,20 @@ body.kd-auth { background: #070b13; color: #e8edf6; }
 .kd-auth-hero { position: relative; padding: 3.5rem; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
 .kd-auth-hero::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1px); background-size: 26px 26px; mask-image: radial-gradient(70% 70% at 30% 40%, #000, transparent); -webkit-mask-image: radial-gradient(70% 70% at 30% 40%, #000, transparent); pointer-events: none; }
 .kd-auth-hero > * { position: relative; z-index: 1; }
+.kd-auth-orbit { position: absolute !important; z-index: 0 !important; top: 23%; right: -3%; width: clamp(180px, 21vw, 270px); aspect-ratio: 1; opacity: .42; pointer-events: none; }
+.kd-auth-orbit__ring { position: absolute; inset: 12%; border: 1px solid rgba(155, 198, 255, .26); border-radius: 50%; animation: kd-auth-orbit-spin 24s linear infinite; }
+.kd-auth-orbit__ring::after { content: ""; position: absolute; top: 50%; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: #d9efff; box-shadow: 0 0 18px 4px rgba(114, 190, 255, .7); }
+.kd-auth-orbit__ring--wide { inset: 20% 0; }
+.kd-auth-orbit__ring--tall { inset: 0 20%; animation-duration: 31s; animation-direction: reverse; }
+.kd-auth-orbit__ring--inner { inset: 31%; border-style: dashed; animation-duration: 18s; }
+.kd-auth-orbit__core { position: absolute !important; top: 50%; left: 50%; display: grid; place-items: center; width: 60px; aspect-ratio: 1; transform: translate(-50%, -50%); border: 1px solid rgba(191, 220, 255, .35); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(119, 190, 255, .38), rgba(30, 65, 130, .34)); color: #e7f4ff; box-shadow: 0 0 34px rgba(73, 139, 255, .25), inset 0 0 20px rgba(182, 219, 255, .12); }
+.kd-auth-orbit__core::after { content: ""; position: absolute; inset: -11px; border: 1px solid rgba(148, 193, 255, .18); border-radius: inherit; animation: kd-auth-orbit-pulse 3.6s ease-in-out infinite; }
+.kd-auth-orbit__particle { position: absolute !important; width: 4px; aspect-ratio: 1; border-radius: 50%; background: #e5f4ff; box-shadow: 0 0 12px 3px rgba(128, 190, 255, .7); animation: kd-auth-orbit-pulse 2.8s ease-in-out infinite; }
+.kd-auth-orbit__particle--one { top: 17%; left: 22%; }
+.kd-auth-orbit__particle--two { top: 73%; right: 13%; width: 3px; animation-delay: -1s; }
+.kd-auth-orbit__particle--three { bottom: 12%; left: 36%; width: 5px; animation-delay: -1.8s; }
+@keyframes kd-auth-orbit-spin { to { transform: rotate(360deg); } }
+@keyframes kd-auth-orbit-pulse { 50% { opacity: .35; scale: .72; } }
 .kd-auth-brand { display: flex; align-items: center; gap: .75rem; color: #fff; text-decoration: none; }
 .kd-auth-brand img { width: 40px; height: 40px; border-radius: 11px; }
 .kd-auth-brand span { font-family: var(--kd-font-display); font-size: 2rem; line-height: 1; }
@@ -525,9 +539,16 @@ body.kd-auth { background: #070b13; color: #e8edf6; }
 .kd-auth-card .btn-outline-dark:hover { background: rgba(255,255,255,.1) !important; }
 .kd-auth-card .form-check-label, .kd-auth-card .text-muted { color: #8f9bb2 !important; }
 .kd-auth-card .alert { background: rgba(255,255,255,.06); color: #eef2f8; border-color: rgba(255,255,255,.12); }
+.kd-demo-credentials { margin: 0 0 1.4rem; padding: .9rem 1rem; border: 1px solid rgba(139, 190, 255, .23); border-radius: 12px; background: linear-gradient(135deg, rgba(53, 99, 194, .18), rgba(255,255,255,.035)); box-shadow: inset 3px 0 rgba(71, 174, 255, .8); }
+.kd-demo-credentials-title { margin-bottom: .45rem; color: #cfe7ff; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.kd-demo-credentials > div:not(.kd-demo-credentials-title) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .12rem 0; color: #aab8cf; font-size: .82rem; }
+.kd-demo-credentials code { color: #f2f7ff; font-family: var(--kd-font-mono); font-size: .82rem; }
 .kd-auth-or { display: flex; align-items: center; gap: .8rem; color: #8f9bb2; font-size: .75rem; letter-spacing: .12em; margin: 1.1rem 0; }
 .kd-auth-or::before, .kd-auth-or::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.12); }
 @media (max-width: 991.98px) { .kd-auth-wrap { grid-template-columns: 1fr; } .kd-auth-hero { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .kd-auth-orbit__ring, .kd-auth-orbit__core::after, .kd-auth-orbit__particle { animation: none !important; }
+}
 
 /* ---------- 13. Responsive -------------------------------------------- */
 @media (max-width: 991.98px) {
