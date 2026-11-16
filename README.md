@@ -61,12 +61,22 @@ Khata Desk is a professional, fully-functional Python-based Accounting and Inven
 
 ## 🧪 Free Demo Deployment (Neon + Render)
 
-The default `render.yaml` deploys the Flask app in **demo mode**. Visitors can start a private demo without creating an account, password, license, activation, Google login, or license-service API key. Each browser gets its own workspace. Demo sessions expire after 24 hours and their database records are purged during subsequent site requests. When the site is idle, expired rows may remain stored until the next request, but expired workspaces cannot be used.
+The app's `render.yaml` sets `APP_MODE=demo`. Visitors can start a private demo without creating an account, password, license, activation, Google login, or license-service API key. Each browser gets its own workspace. Demo sessions expire after 24 hours and their database records are purged during subsequent site requests. When the site is idle, expired rows may remain stored until the next request, but expired workspaces cannot be used.
 
-1. Create a Neon **Free** PostgreSQL project and copy its connection string. Treat it as a secret.
-2. Push this repository to a Git provider and create a Render **Blueprint** from it, using `render.yaml`. Select the **Free** instance plan.
-3. When prompted, set `DATABASE_URL` to the Neon connection string. Render generates `SECRET_KEY`; leave `APP_ENV=production` and `APP_MODE=demo` as defined in the blueprint.
-4. Deploy and wait for the Render service health check. Visit the generated `https://<service-name>.onrender.com/auth/login` URL and choose **Start free demo**. `/health` should return `{"status":"ok"}`.
+1. Create a Neon **Free** PostgreSQL project and copy its pooled connection string. Treat it as a secret.
+2. Push this repository to a Git provider. In Render, choose **New → Web Service** and connect the repository; a Blueprint is not required.
+3. Configure the service manually:
+   - Runtime: **Python 3**
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `gunicorn run:app --bind 0.0.0.0:$PORT`
+   - Instance type: **Free**
+   - Health check path: `/health`
+4. Add these environment variables in the Web Service settings:
+   - `DATABASE_URL`: the Neon pooled connection string
+   - `SECRET_KEY`: a private random value (for example, generate one locally with `python -c "import secrets; print(secrets.token_hex(32))"`)
+   - `APP_ENV`: `production`
+   - `APP_MODE`: `demo`
+5. Deploy and wait for the service health check. Visit the generated `https://<service-name>.onrender.com/auth/login` URL and choose **Start free demo**. `/health` should return `{"status":"ok"}`.
 
 No separate Vercel frontend is needed for this Flask server-rendered app. Deploying a Vercel frontend would mean building and maintaining a separate frontend/API integration. Neon and Render free plans have usage limits, and Render free services can sleep when idle; this setup is a no-cost demo, not an uptime or capacity guarantee. Do not commit the Neon URL or add a paid plan if you intend to stay on free tiers.
 
